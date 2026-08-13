@@ -1995,3 +1995,23 @@ span.ai-pending-text::before {
     vertical-align: -2px;
 }
 
+/* 自定义橙色鼠标光标：避免系统白色光标在白色背景下被同化看不见。
+   用 !important 对抗 CKEditor addCss 注入的 cursor:text（editable.js/wysiwygarea/widget 插件，其 style 注入顺序在 contents.css 之后）。
+   图片以 data URI 内联（8x16 I-beam / 32x32 Windows 系统箭头重着色），避免相对路径解析与服务器对双斜杠 URL 返回 404 导致回退系统光标。
+   覆盖范围：
+     1) html 与 .cke_editable 本体（编辑区空白/页边距）→ 橙色 Windows 系统箭头
+     2) 编辑区内所有文本内容元素与数据元输入框（排除图片、原生控件、单选/复选/ICD 保留 pointer 的控件）→ 橙色 I-beam
+     3) img/input/textarea —— 图片与原生控件 → 橙色系统箭头 */
+html,
+.cke_editable {
+    cursor: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABrSURBVFhH7Y4xCsAwDMT80v7/FwkeCkWkndy75QS3hBip1lWrnHSANeIOsEU8AywRDJBHUC6PoFgeQSnH/+NQeBpvRqHsbbwbg6Kv8XYESn4XEgrlERRZAk5v0ghiD2jsEfaAxioPIYQQVGwvdfe9BhvXlAAAAABJRU5ErkJggg==') 0 0, default !important;
+}
+.cke_editable *:not(img):not(input):not(textarea):not([data-hm-node="radiobox"]):not([data-hm-node="checkbox"]):not([data-hm-node="icd9-name"]):not([data-hm-node="icd9-code"]):not([data-hm-node="icd10-name"]):not([data-hm-node="icd10-code"]):not([data-hm-node="icd10Chi-name"]):not([data-hm-node="icd10Chi-code"]) {
+    cursor: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABJSURBVEhL7cwxDgAgDELRntT73wKndiiaqMGN4S2E/AAQP9CgQoMKDWQElvrvOpwOg4mGLYeLw8Xh4nCRhzPY9d91+BENKjSoTMRKjXjOi0g5AAAAAElFTkSuQmCC') 11 10, text !important;
+}
+.cke_editable img,
+.cke_editable input,
+.cke_editable textarea {
+    cursor: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABrSURBVFhH7Y4xCsAwDMT80v7/FwkeCkWkndy75QS3hBip1lWrnHSANeIOsEU8AywRDJBHUC6PoFgeQSnH/+NQeBpvRqHsbbwbg6Kv8XYESn4XEgrlERRZAk5v0ghiD2jsEfaAxioPIYQQVGwvdfe9BhvXlAAAAABJRU5ErkJggg==') 0 0, default !important;
+}
+
