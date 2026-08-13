@@ -9,6 +9,12 @@
     border-radius: 8px;
 }
 
+/* 全局兜底：防止 currentColor 把光标染成与背景同色 */
+body,
+body * {
+    caret-color: #ff5e00 !important;
+}
+
 html {
     padding-top: 2mm;
     background: #E9EBEE;
@@ -26,6 +32,7 @@ body {
     /*text-align: justify;*/
     word-break: break-all;
     margin-bottom: 60px;
+    caret-color: #ff5e00;
 }
 .hm-logic-page{
     /* text-align: justify; */
@@ -468,6 +475,7 @@ span[data-hm-node=icd10-code] {
 [_placeholdertext]:focus {
     background: #3398e1;
     color:white;
+    caret-color: #ff5e00;
 }
 
 [_paperheader] {
