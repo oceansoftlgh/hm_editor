@@ -465,9 +465,10 @@ commonHM.component['documentModel'].fn({
                 value: text
             };
             if (selectType == '多选') {
+                // 多选下拉：选中为数组；空值时 code 保持 ''、value 为 []（与单选空值约定对齐、与 handleCheckbox 多选一致）
                 spanObj.keyValue = {
-                    code: code && code.split(','),
-                    value: text && text.split(',')
+                    code: code ? code.split(',') : '',
+                    value: text ? text.split(',') : []
                 };
             }
         } else if (_type == '二维码') {
