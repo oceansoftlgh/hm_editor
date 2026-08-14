@@ -728,7 +728,7 @@ commonHM.component['documentModel'].fn({
     handleRadiobox: function (ele, spanObj, $body) {
         var $datasource = $(ele);
         var checksources = $datasource.find('[data-hm-node="radiobox"]');
-        var value = [];
+        var value = '';
         var code = '';
         for (var i = 0; i < checksources.length; i++) {
             var checksource = checksources[i];
@@ -748,23 +748,23 @@ commonHM.component['documentModel'].fn({
             code: code,
             value: value
         };
-        // spanObj.keyCode = code;
-        //老结构
+        // 老结构兼容：当前节点未找到 radiobox 子节点时，按 keyName 在 body 内回退查找
         if (checksources.length == 0) {
             var name = spanObj.keyName;
             checksources = $body.find('[data-hm-node="radiobox"][data-hm-name="' + name + '"]');
+            var oldValues = [];
             for (var j = 0; j < checksources.length; j++) {
                 var checksource = checksources[j];
                 var nameValue = checksource.getAttribute('data-hm-itemname');
                 nameValue = nameValue ? nameValue.replace(/\u200B/g, '') : '';
                 if (checksource.getAttribute('_selected')) {
-                    value.push(nameValue);
+                    oldValues.push(nameValue);
                 }
             }
-            // spanObj.keyCode = code;
+            // 老结构多选异常情况下用逗号拼接，保持字符串型与 README 约定一致
             spanObj.keyValue = {
                 code: code,
-                value: value
+                value: oldValues.join(',')
             };
         }
         return spanObj;
@@ -791,13 +791,26 @@ commonHM.component['documentModel'].fn({
                 }
             }
         }
-        // spanObj.keyCode = codeList.length > 0 ? codeList : "";
-        // spanObj.keyValue = checkList.length > 0 ? checkList : "";
+        // 老结构兼容：当前节点未找到 checkbox 子节点时，按 keyName 在 body 内回退查找（与 handleRadiobox 对称）
+        if (checksources.length == 0) {
+            checksources = $body.find('[data-hm-node="checkbox"][data-hm-name="' + name + '"]');
+            for (var j = 0; j < checksources.length; j++) {
+                var checksource = checksources[j];
+                var nameValue = checksource.getAttribute('data-hm-itemname');
+                nameValue = nameValue ? nameValue.replace(/\u200B/g, '') : '';
+                if (checksource.getAttribute('_selected')) {
+                    checkList.push(nameValue);
+                }
+            }
+        }
+        // 空值时与单选 handleRadiobox 保持一致：code/value 均为字符串类型，与 README 约定对齐
+        // spanObj.keyCode = codeList.length > 0 ? codeList : '';
+        // spanObj.keyValue = checkList.length > 0 ? checkList : '';
         spanObj.keyValue = {
-            code: codeList.length > 0 ? codeList : "",
-            value: checkList.length > 0 ? checkList : ""
+            code: codeList.length > 0 ? codeList : '',
+            value: checkList.length > 0 ? checkList : ''
         };
-        
+
         return spanObj;
     },
     /**
