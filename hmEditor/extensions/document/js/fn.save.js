@@ -127,7 +127,7 @@ commonHM.component['documentModel'].fn({
     getSourceData: function ($body) {
         var _t = this;
         var sourceObj = {
-            data: [] // 非护理表单数据 
+            data: [] // 非护理表单数据
         };
         // 处理普通数据元
         _t.handleNormalDataElements($body, sourceObj);
@@ -455,7 +455,7 @@ commonHM.component['documentModel'].fn({
             }
         } else if (_type == '下拉') {
             var selectType = _con.attr('_selecttype'); // 下拉框类型
-            var code = _con.attr('code') || ""; // 下拉框编码 
+            var code = _con.attr('code') || ""; // 下拉框编码
             var text = '';
             if (!_con.attr('_placeholdertext')) {
                 text = _con.text(); // 下拉框文本
@@ -575,33 +575,33 @@ commonHM.component['documentModel'].fn({
         return spanObj;
     },
     /**
-     * 处理嵌套节点 
+     * 处理嵌套节点
      */
     handleNestingTextbox: function (ele, spanObj) {
-        var _con = $(ele).find('.new-textbox-content'); 
-        
+        var _con = $(ele).find('.new-textbox-content');
+
         if (!_con.attr('_placeholdertext')) {
             var contentArray = [];
             // 使用 DOM 原生的 childNodes 获取一级子节点，更精确控制
             var childNodes = _con[0].childNodes;
-            
+
             for (var i = 0; i < childNodes.length; i++) {
                 var child = childNodes[i];
-                
+
                 if (child.nodeType === 3) { // 文本节点
                     // 文本节点如果是 _con 的直接子节点，说明它是独立的文本，应该保留
                     // 数据元元素内部的文本节点不会出现在这里，因为它们是数据元元素的子节点
                     var text = child.textContent || child.nodeValue;
                     if (text) {
                         // 清理文本内容，移除零宽空格等特殊字符
-                        text = text.replace(/\u200B/g, '').replace(/\uFEFF/g, ''); 
+                        text = text.replace(/\u200B/g, '').replace(/\uFEFF/g, '');
                         if (text) {
                             contentArray.push(text);
                         }
                     }
                 } else if (child.nodeType === 1) { // 元素节点
                     var $element = $(child);
-                    
+
                     // 检查当前元素本身是否是数据元元素（有 data-hm-code 属性）
                     // 只检查一级元素，不递归查找嵌套元素
                     var keyCode = $element.attr('data-hm-code');
@@ -804,12 +804,10 @@ commonHM.component['documentModel'].fn({
                 }
             }
         }
-        // 空值时与单选 handleRadiobox 保持一致：code/value 均为字符串类型，与 README 约定对齐
-        // spanObj.keyCode = codeList.length > 0 ? codeList : '';
-        // spanObj.keyValue = checkList.length > 0 ? checkList : '';
+        // 空值时value 设置为[]
         spanObj.keyValue = {
             code: codeList.length > 0 ? codeList : '',
-            value: checkList.length > 0 ? checkList : ''
+            value: checkList.length > 0 ? checkList : []
         };
 
         return spanObj;
@@ -913,7 +911,7 @@ commonHM.component['documentModel'].fn({
         }
 
         var _id = $(widget).attr('data-hm-widgetid') || ''; // 文档区域 id，无 code 时用此作为标识
-        // 未传 code 且未传 flag 时返回完整内容（data + html + text），否则按 flag 只返回对应类型 
+        // 未传 code 且未传 flag 时返回完整内容（data + html + text），否则按 flag 只返回对应类型
         if (!params.code && !params.flag) {
             result.push({
                 code: params.code || _id,
