@@ -139,6 +139,23 @@ commonHM.component['documentModel'].fn({
     },
 
     /**
+     * 判断元素是否应作为数据元被收集到 sourceObj.data
+     * 规则：
+     *   1) 自身带 data-hm-code → 收集
+     *   2) data-hm-node 为 newtextbox 且子元素存在 data-hm-code → 作为嵌套父容器收集（由 getDataElementObject 走 handleNestingTextbox）
+     *   3) 其余（仅有 data-hm-name / data-hm-node、无 code 的占位或容器）→ 不再收集，避免 getDocData 输出空 keyCode 数据元
+     * @param {jQuery} $ele 候选元素（jQuery 对象）
+     * @returns {Boolean} 是否可收集
+     */
+    isCollectableDataElement: function ($ele) {
+        if (!$ele || !$ele.length) return false;
+        if ($ele.attr('data-hm-code')) return true;
+        if ($ele.attr('data-hm-node') === 'newtextbox'
+            && $ele.find('[data-hm-code]').length > 0) return true;
+        return false;
+    },
+
+    /**
      * 处理普通数据元
      * @param {*} $body 文档内容
      * @param {*} sourceObj 数据源对象
@@ -154,14 +171,8 @@ commonHM.component['documentModel'].fn({
             if ($(ele).parents('[data-hm-table-type="list"]').length > 0) {
                 continue;
             }
-            // 跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的元素，避免产生空 keyCode 数据元
-            // 嵌套父容器允许没有 code（其下子元素携带 code），由 getDataElementObject 的
-            // $ele.find('[data-hm-name]').length > 0 分支走 handleNestingTextbox 取值
-            var $ele = $(ele);
-            var hasCode = !!$ele.attr('data-hm-code');
-            var isNestingParent = $ele.attr('data-hm-node') === 'newtextbox'
-                && $ele.find('[data-hm-code]').length > 0;
-            if (!hasCode && !isNestingParent) {
+            // 守卫：跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的元素，避免产生空 keyCode 数据元
+            if (!_t.isCollectableDataElement($(ele))) {
                 continue;
             }
 
@@ -330,6 +341,10 @@ commonHM.component['documentModel'].fn({
                 // 排除标题行：检查目标单元格是否包含 hm-table-horizontal-header 类
                 if ($targetCell.hasClass('hm-table-horizontal-header')) {
                     return; // 跳过标题行
+                }
+                // 守卫：跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的单元格，避免产出空 keyCode 数据元
+                if (!_t.isCollectableDataElement($targetCell)) {
+                    return;
                 }
                 var cellObj = _t.getDataElementObject($targetCell[0]);
                 if (cellObj) {
@@ -784,10 +799,10 @@ commonHM.component['documentModel'].fn({
     handleCheckbox: function (ele, spanObj, $body) {
         var $datasource = $(ele);
         var name = spanObj.keyName;
-        // 获取data-hm-name等于该值的所有span，然后处理，并吧i+=length处理
+        var checkList = [];
+        var codeList = [];
+        // 主流程：当前节点内查找子 checkbox
         var checksources = $datasource.find('[data-hm-node="checkbox"]');
-        var checkList = new Array();
-        var codeList = new Array();
         for (var i = 0; i < checksources.length; i++) {
             var checksource = checksources[i];
             var nameValue = checksource.getAttribute('data-hm-itemname');
@@ -802,24 +817,23 @@ commonHM.component['documentModel'].fn({
                 }
             }
         }
-        // 老结构兼容：当前节点未找到 checkbox 子节点时，按 keyName 在 body 内回退查找（与 handleRadiobox 对称）
-        if (checksources.length == 0) {
+        // 老结构兼容：当前节点未找到子 checkbox 时，按 keyName 在 body 内回退查找（与 handleRadiobox 对称）
+        // keyName 为空时不做回退，避免 selector 退化为 [data-hm-name=""] 误匹配所有无名 checkbox
+        if (checksources.length == 0 && name) {
             checksources = $body.find('[data-hm-node="checkbox"][data-hm-name="' + name + '"]');
             for (var j = 0; j < checksources.length; j++) {
                 var checksource = checksources[j];
                 var nameValue = checksource.getAttribute('data-hm-itemname');
                 nameValue = nameValue ? nameValue.replace(/\u200B/g, '') : '';
-                if (checksource.getAttribute('_selected')) {
+                if (checksource.getAttribute('_selected') == 'true') {
                     checkList.push(nameValue);
                 }
             }
         }
-        // 空值时value 设置为[]
         spanObj.keyValue = {
             code: codeList.length > 0 ? codeList : '',
             value: checkList.length > 0 ? checkList : []
         };
-
         return spanObj;
     },
     /**
