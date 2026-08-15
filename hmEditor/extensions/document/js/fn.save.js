@@ -711,6 +711,7 @@ commonHM.component['documentModel'].fn({
      * @returns 获取到数据元值域后的数据元对象
      */
     handleDropbox: function (ele, spanObj) {
+        var _t = this;
         var $datasource = $(ele);
         // 选项列表，格式：显示名(编码)#显示名(编码)，如 "男(1)#女(2)"
         var items = $datasource.attr('data-hm-items');
@@ -789,6 +790,7 @@ commonHM.component['documentModel'].fn({
     },
     // 处理单选框取值
     handleRadiobox: function (ele, spanObj, $body) {
+        var _t = this;
         var $datasource = $(ele);
         var checksources = $datasource.find('[data-hm-node="radiobox"]');
         var value = '';
@@ -834,6 +836,7 @@ commonHM.component['documentModel'].fn({
     },
     // 处理多选框取值
     handleCheckbox: function (ele, spanObj, $body) {
+        var _t = this;
         var $datasource = $(ele);
         var name = spanObj.keyName;
         var checkList = [];
