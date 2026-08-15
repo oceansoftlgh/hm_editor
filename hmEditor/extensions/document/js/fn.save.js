@@ -154,6 +154,16 @@ commonHM.component['documentModel'].fn({
             if ($(ele).parents('[data-hm-table-type="list"]').length > 0) {
                 continue;
             }
+            // 跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的元素，避免产生空 keyCode 数据元
+            // 嵌套父容器允许没有 code（其下子元素携带 code），由 getDataElementObject 的
+            // $ele.find('[data-hm-name]').length > 0 分支走 handleNestingTextbox 取值
+            var $ele = $(ele);
+            var hasCode = !!$ele.attr('data-hm-code');
+            var isNestingParent = $ele.attr('data-hm-node') === 'newtextbox'
+                && $ele.find('[data-hm-code]').length > 0;
+            if (!hasCode && !isNestingParent) {
+                continue;
+            }
 
             var spanObj = _t.getDataElementObject(ele);
             if (spanObj) {
