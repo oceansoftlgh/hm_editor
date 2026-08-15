@@ -678,6 +678,33 @@ commonHM.component['documentModel'].fn({
         return spanObj;
     },
     /**
+     * 解析字典项 "值(编码)"：# 分割后的单个项，如 "男(1)"、"计划小手术…（1分）(1)"
+     * 规则：从字符串末尾匹配最后一个括号对（最后一个非空字符为 ) 时，取最后一个 ( 与 ) 之间为编码）；
+     *       若最后一个非空字符不是 ) 或没有左括号，按无编码值处理（code 为空串）。
+     * @param {String} item 单个字典项
+     * @returns {Object} { name: 显示名, code: 编码（可能为空串）}
+     */
+    parseDictItem: function (item) {
+        item = (item || '').replace(/\u200B/g, '').trim();
+        if (!item) {
+            return { name: '', code: '' };
+        }
+        // 最后一个非空字符不是 )，按无编码值处理
+        if (item.charAt(item.length - 1) !== ')') {
+            return { name: item, code: '' };
+        }
+        var idx = item.lastIndexOf('(');
+        if (idx < 0) {
+            // 有 ) 无 (，按无编码值处理
+            return { name: item, code: '' };
+        }
+        return {
+            name: item.substring(0, idx),
+            code: item.substring(idx + 1, item.length - 1)
+        };
+    },
+
+    /**
      * 处理下拉框取值
      * @param {*} ele 当前数据元元素
      * @param {*} spanObj 当前数据元对象
@@ -705,13 +732,14 @@ commonHM.component['documentModel'].fn({
                     var element = arr[k];
                     for (var i = 0; i < itemList.length; i++) {
                         var item = itemList[i];
-                        var matches = item.match(/\s*(.+)\((.*?)\)\s*$/); // 解析 "显示名(编码)"
-                        if (matches && matches.length == 3 && element == matches[1]) {
-                            code = matches[1];
-                            value = matches[2];
-                            codeArr.push(code);
-                            valueArr.push(value);
-                        } else if (matches == null) {
+                        var parsed = _t.parseDictItem(item); // 解析 "显示名(编码)"
+                        if (parsed && parsed.code && element == parsed.name) {
+                            codeArr.push(parsed.code);
+                            valueArr.push(parsed.name);
+                        } else if (parsed && !parsed.code && element == parsed.name) {
+                            // 无编码字典项：仅输出值
+                            valueArr.push(element);
+                        } else if (!parsed) {
                             valueArr.push(element);
                             break;
                         }
@@ -724,11 +752,11 @@ commonHM.component['documentModel'].fn({
                 // 单选：在 itemList 中找到展示文案对应的「显示名(编码)」，取出 code 与 value
                 for (var j = 0; j < itemList.length; j++) {
                     var item = itemList[j];
-                    var matches = item.match(/\s*(.+)\((.*?)\)\s*$/);
+                    var parsed = _t.parseDictItem(item);
                     value = (value || '').replace(/^\s*/, '');
-                    if (matches && matches.length == 3 && value == matches[1]) {
-                        code = matches[1];
-                        value = matches[2];
+                    if (parsed && parsed.code && value == parsed.name) {
+                        code = parsed.code;
+                        value = parsed.name;
                     }
                 }
             }
@@ -770,10 +798,10 @@ commonHM.component['documentModel'].fn({
             var nameValue = checksource.getAttribute('data-hm-itemname');
             nameValue = nameValue ? nameValue.replace(/\u200B/g, '') : '';
             if (checksource.getAttribute('_selected') == 'true') {
-                var matches = nameValue.match(/(.*?)\((.*?)\)/);
-                if (matches && matches.length == 3) {
-                    value = matches[1];
-                    code = matches[2];
+                var parsed = _t.parseDictItem(nameValue);
+                if (parsed && parsed.code) {
+                    value = parsed.name;
+                    code = parsed.code;
                 } else {
                     value = nameValue;
                 }
@@ -817,10 +845,10 @@ commonHM.component['documentModel'].fn({
             var nameValue = checksource.getAttribute('data-hm-itemname');
             nameValue = nameValue ? nameValue.replace(/\u200B/g, '') : '';
             if (checksource.getAttribute('_selected') == 'true') {
-                var matches = nameValue.match(/(.*?)\((.*?)\)/);
-                if (matches && matches.length == 3) {
-                    codeList.push(matches[2]);
-                    checkList.push(matches[1]);
+                var parsed = _t.parseDictItem(nameValue);
+                if (parsed && parsed.code) {
+                    codeList.push(parsed.code);
+                    checkList.push(parsed.name);
                 } else {
                     checkList.push(nameValue);
                 }
