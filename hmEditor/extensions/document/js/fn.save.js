@@ -177,7 +177,8 @@ commonHM.component['documentModel'].fn({
             }
 
             var spanObj = _t.getDataElementObject(ele);
-            if (spanObj) {
+            // 结果级过滤：keyCode 为空的数据元不作为有效数据元输出（覆盖嵌套父容器等边界）
+            if (spanObj && spanObj.keyCode) {
                 sourceObj.data.push(spanObj);
             }
         }
@@ -213,6 +214,10 @@ commonHM.component['documentModel'].fn({
                 var $tds = $(this).find('[data-hm-node]');
 
                 $tds.each(function () {
+                    // 守卫：跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的单元格，避免产出空 keyCode 数据元
+                    if (!_t.isCollectableDataElement($(this))) {
+                        return;
+                    }
                     var cellObj = _t.getDataElementObject($(this));
                     if (cellObj) {
                         rowData.push(cellObj);
@@ -375,6 +380,10 @@ commonHM.component['documentModel'].fn({
         var $tds = $row.find('[data-hm-node]');
 
         $tds.each(function () {
+            // 守卫：跳过"既无 data-hm-code、又非嵌套 newtextbox 父容器"的单元格，避免产出空 keyCode 数据元
+            if (!_t.isCollectableDataElement($(this))) {
+                return;
+            }
             var cellObj = _t.getDataElementObject($(this));
             if (cellObj) {
                 // 如果指定了列编码列表，只返回匹配的列
