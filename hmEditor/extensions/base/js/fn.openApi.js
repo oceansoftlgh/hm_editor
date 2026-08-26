@@ -38,11 +38,11 @@ HMEditor.fn({
      * 删除聚合病历中部分病历
      * @param {String|Array} docCode 文档唯一编号，可以是单个值或数组
      * @returns {Boolean} 是否成功删除
-     * 
+     *
      * 使用示例：
      * // 删除单个病历
      * HMEditor.deleteDocContent('DOC_001');
-     * 
+     *
      * // 删除多个病历
      * HMEditor.deleteDocContent(['DOC_001', 'DOC_002', 'DOC_003']);
      */
@@ -505,11 +505,17 @@ HMEditor.fn({
      * 下载pdf
      * @param {Function} callback 回调函数，接收生成的PDF Blob对象
      * @param {Blob} callback.pdfBlob PDF文件的Blob对象
+     * @param {String} [type='下载'] 操作类型，会透传给 print 命令
      */
-    downloadPdf: function (callback) {
+    downloadPdf: function (callback, type) {
+        // console.log("downloadPdf type", type);
+        if (typeof type === 'undefined') {
+            type = '下载';
+        }
+
         // 将回调函数作为execCommand的第二个参数传递
         var commandData = {
-            type: '下载',
+            type: type,
             callback: callback
         };
         this.editor.execCommand('print', commandData);
@@ -711,21 +717,21 @@ HMEditor.fn({
     },
     /**
      * 设置表格行删除权限
-     * @param {*} tableCode 
+     * @param {*} tableCode
      * @param {Number|Array} rowIndex 行索引或行索引数组
      * @param {Boolean} flag 是否可删除，true:可删除 false:不可删除
      */
-    setTableRowDeletable: function (tableCode, rowIndex, flag) { 
+    setTableRowDeletable: function (tableCode, rowIndex, flag) {
         this.documentModel.setTableRowDeletable(tableCode, rowIndex, flag);
     },
     /**
      * 设置表格行新增权限
-     * @param {*} tableCode 
+     * @param {*} tableCode
      * @param {Number|Array} rowIndex 行索引或行索引数组
-     * @param {Boolean} flag 是否可新增，true:可新增 false:不可新增 
+     * @param {Boolean} flag 是否可新增，true:可新增 false:不可新增
      */
     setTableRowAddable: function (tableCode, rowIndex, flag) {
-        this.documentModel.setTableRowAddable(tableCode, rowIndex, flag); 
+        this.documentModel.setTableRowAddable(tableCode, rowIndex, flag);
     },
     /**
      * 定位到病历或元素
@@ -733,7 +739,7 @@ HMEditor.fn({
      * @param {String} eleCode 元素ID（可选）
      * @param {String} eleContent 元素内容或 trace_id（可选）。文本时按内容定位；trace_id 时按 [trace_id="xxx"] 定位节点
      * @returns {Boolean} 是否成功定位
-     * 
+     *
      * 使用说明：
      * 1. 只有病历ID：滚动条定位到病历
      * 2. 病历+元素：滚动条定位到元素，如果是文本则光标定位到元素内容的开头
@@ -748,7 +754,7 @@ HMEditor.fn({
      * @param {String} htmlContent 要插入的HTML内容
      * @param {String} posTag 定位标记（可选），如果提供，将通过 data-hm-code=posTag 或 data-hm-name=posTag 查找元素，在元素后插入HTML，完成后光标定位到插入HTML之前
      * @returns {Boolean} 是否成功插入
-     * 
+     *
      * 使用说明：
      * 1. insertHtml(htmlContent) - 在光标处插入HTML
      * 2. insertHtml(htmlContent, posTag) - 在指定元素后插入HTML，光标定位到插入HTML之前
@@ -764,7 +770,7 @@ HMEditor.fn({
      * @returns {String} keyId 数据元 ID
      * @returns {String} keyName 数据元名称
      * @returns {String} keyValue 数据元值
-     * 
+     *
      * 使用示例：
      * const meta = editor.getSelectedElement();
      * if (meta) {
@@ -808,7 +814,7 @@ HMEditor.fn({
      * 获取光标选中内容
      * @param {String} [type='html'] 返回类型：'html' 或 'text'
      * @returns {String} 选中的内容；无选区时返回空字符串
-     * 
+     *
      * 使用示例：
      * // 获取 HTML 格式
      * const html = editor.getSelectedContent('html');
@@ -832,7 +838,7 @@ HMEditor.fn({
      * @param {String} eleCode 数据元编码（data-hm-code）
      * @param {Object} styles 样式对象，使用 jQuery.css 设置
      * @returns {Boolean} 是否找到并设置成功
-     * 
+     *
      * 使用示例：
      * editor.setElementStyle('DE08.10.013.00.012', { color: 'red', fontWeight: 'bold' });
      */
