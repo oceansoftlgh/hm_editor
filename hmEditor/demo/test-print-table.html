@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Permissions-Policy" content="unload=*, beforeunload=*">
+    <title>打印表格分页测试 - PrintError / PrintNormal</title>
+    <script src="../vendor/jquery.min.js"></script>
+    <script src="../iframe/HmEditorIfame.js"></script>
+    <link rel="stylesheet" href="../vendor/font-awesome.min.css">
+    <link rel="stylesheet" href="./css/test-print-table.css">
+</head>
+<body>
+    <div class="tpt-shell">
+        <!-- 顶部工具栏 -->
+        <header class="tpt-header">
+            <h1 class="tpt-title">
+                <i class="fa fa-bug"></i>
+                打印表格分页测试
+                <span class="tpt-subtitle">导出时对表格分页处理不一致 — 单根因定位</span>
+            </h1>
+        </header>
+
+        <!-- 操作栏 -->
+        <section class="tpt-toolbar">
+            <div class="tpt-group">
+                <label class="tpt-label">模板：</label>
+                <button class="tpt-btn tpt-btn-primary" data-action="load-error">
+                    <i class="fa fa-exclamation-triangle"></i> 加载 PrintError (22字符)
+                </button>
+                <button class="tpt-btn" data-action="load-normal">
+                    <i class="fa fa-check"></i> 加载 PrintNormal (43字符)
+                </button>
+            </div>
+
+            <div class="tpt-group">
+                <label class="tpt-label">视图：</label>
+                <button class="tpt-btn" data-action="view-edit">
+                    <i class="fa fa-pencil"></i> 编辑视图
+                </button>
+                <button class="tpt-btn" data-action="view-paging">
+                    <i class="fa fa-th-large"></i> 分页视图
+                </button>
+                <button class="tpt-btn" data-action="view-print">
+                    <i class="fa fa-print"></i> 打印视图
+                </button>
+            </div>
+
+            <div class="tpt-group">
+                <label class="tpt-label">诊断：</label>
+                <button class="tpt-btn" data-action="measure">
+                    <i class="fa fa-arrows-v"></i> 测量 tr 高度
+                </button>
+                <button class="tpt-btn" data-action="simulate-wkhtmltopdf">
+                    <i class="fa fa-cogs"></i> 模拟 wkhtmltopdf 渲染
+                </button>
+                <button class="tpt-btn" data-action="compare">
+                    <i class="fa fa-balance-scale"></i> 对比 Chrome vs wkhtmltopdf
+                </button>
+            </div>
+
+            <div class="tpt-group">
+                <label class="tpt-label">输出：</label>
+                <button class="tpt-btn" data-action="export-html">
+                    <i class="fa fa-download.html"></i> 导出 HTML (供后端)
+                </button>
+                <button class="tpt-btn" data-action="call-print-chrome">
+                    <i class="fa fa-file-pdf-o"></i> 调用 doPrintChrome
+                </button>
+                <button class="tpt-btn" data-action="window-print">
+                    <i class="fa fa-print"></i> Chrome 打印预览
+                </button>
+            </div>
+
+            <div class="tpt-group tpt-group-right">
+                <button class="tpt-btn tpt-btn-danger" data-action="reset">
+                    <i class="fa fa-undo"></i> 重置
+                </button>
+            </div>
+        </section>
+
+        <!-- 模拟 wkhtmltopdf 的 CSS 注入面板 -->
+        <section class="tpt-simulate-panel" id="simulatePanel" hidden>
+            <h3 class="tpt-panel-title">
+                <i class="fa fa-cogs"></i>
+                模拟 wkhtmltopdf 渲染
+                <span class="tpt-panel-hint">仅用于诊断 chrome vs wkhtmltopdf 的渲染差异，不会修改源码</span>
+            </h3>
+            <div class="tpt-simulate-grid">
+                <div class="tpt-simulate-item">
+                    <label>
+                        <input type="checkbox" id="simForceWrap" checked>
+                        <span>new-textbox-content: word-break: break-all</span>
+                        <span class="tpt-hint">强制 CJK 断行（模拟 wkhtmltopdf 行为）</span>
+                    </label>
+                </div>
+                <div class="tpt-simulate-item">
+                    <label>
+                        <input type="checkbox" id="simNoWrap">
+                        <span>new-textbox-content: white-space: nowrap</span>
+                        <span class="tpt-hint">完全禁止换行（测试溢出场景）</span>
+                    </label>
+                </div>
+                <div class="tpt-simulate-item">
+                    <label>
+                        <input type="checkbox" id="simHeightFixed">
+                        <span>logicPage.style.height = pageNetHeight (写死)</span>
+                        <span class="tpt-hint">恢复旧的 switchCssPrint 行为</span>
+                    </label>
+                </div>
+                <div class="tpt-simulate-item">
+                    <label>
+                        <input type="checkbox" id="simPageBreakAvoid">
+                        <span>tr { page-break-inside: avoid }</span>
+                        <span class="tpt-hint">wkhtmltopdf 默认行为可能触发</span>
+                    </label>
+                </div>
+            </div>
+            <div class="tpt-simulate-actions">
+                <button class="tpt-btn tpt-btn-primary" data-action="apply-simulate">应用</button>
+                <button class="tpt-btn" data-action="reset-simulate">恢复</button>
+            </div>
+        </section>
+
+        <!-- 主体 -->
+        <div class="tpt-main">
+            <!-- 左侧：编辑器 -->
+            <div class="tpt-editor-wrap">
+                <div class="tpt-editor-header">
+                    <span class="tpt-label-title">编辑器</span>
+                    <span class="tpt-state" id="editorState">未加载</span>
+                </div>
+                <div id="editorContainer" class="tpt-editor"></div>
+            </div>
+
+            <!-- 右侧：诊断面板 -->
+            <aside class="tpt-panel">
+                <div class="tpt-panel-tabs">
+                    <button class="tpt-tab active" data-tab="diag">
+                        <i class="fa fa-bar-chart"></i> 诊断
+                    </button>
+                    <button class="tpt-tab" data-tab="log">
+                        <i class="fa fa-terminal"></i> 日志
+                    </button>
+                </div>
+
+                <!-- 诊断 -->
+                <div class="tpt-tab-pane active" id="tab-diag">
+                    <div class="tpt-section">
+                        <h4>纸张与逻辑页</h4>
+                        <table class="tpt-table">
+                            <tbody id="diagPaper"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="tpt-section">
+                        <h4>tr 高度对比（症状行高亮）</h4>
+                        <table class="tpt-table tpt-table-tr">
+                            <thead>
+                                <tr>
+                                    <th>行</th>
+                                    <th>td#14 预览</th>
+                                    <th>Chrome<br>实时</th>
+                                    <th>Chrome<br>打印</th>
+                                    <th>wkhtmltopdf<br>模拟</th>
+                                    <th>差异</th>
+                                </tr>
+                            </thead>
+                            <tbody id="diagTrHeights"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="tpt-section">
+                        <h4>分页事件记录</h4>
+                        <ol class="tpt-timeline" id="diagTimeline"></ol>
+                    </div>
+                </div>
+
+                <!-- 日志 -->
+                <div class="tpt-tab-pane" id="tab-log">
+                    <pre class="tpt-log" id="consoleLog"></pre>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="./js/test-print-table.js"></script>
+</body>
+</html>

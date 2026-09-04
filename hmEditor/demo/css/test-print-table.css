@@ -1,0 +1,370 @@
+/* test-print-table.css - 打印分页诊断测试页面样式 */
+
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    color: #1f2937;
+    background: #f3f4f6;
+}
+
+.tpt-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ===== 顶部 ===== */
+.tpt-header {
+    flex: 0 0 auto;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+.tpt-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.tpt-title i { color: #fbbf24; }
+.tpt-subtitle {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: .85;
+    margin-left: 6px;
+}
+
+/* ===== 工具栏 ===== */
+.tpt-toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+}
+.tpt-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-right: 1px solid #f3f4f6;
+}
+.tpt-group:last-child { border-right: none; }
+.tpt-group-right { margin-left: auto; }
+.tpt-label {
+    font-size: 12px;
+    color: #6b7280;
+    margin-right: 4px;
+}
+.tpt-btn {
+    padding: 6px 12px;
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #374151;
+    transition: all .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.tpt-btn:hover {
+    background: #e5e7eb;
+    border-color: #9ca3af;
+}
+.tpt-btn:active { transform: translateY(1px); }
+.tpt-btn-primary {
+    background: #2563eb;
+    border-color: #1d4ed8;
+    color: #fff;
+}
+.tpt-btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1e40af;
+}
+.tpt-btn-danger {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c2c;
+}
+.tpt-btn-danger:hover {
+    background: #fee2e2;
+    border-color: #fca3a3;
+}
+.tpt-btn.active {
+    background: #dbeafe;
+    border-color: #60a5fa;
+    color: #1e40af;
+}
+
+/* ===== 模拟面板 ===== */
+.tpt-simulate-panel {
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    background: #fffbeb;
+    border-bottom: 1px solid #fde68a;
+}
+.tpt-panel-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #92400e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.tpt-panel-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: #a16207;
+    margin-left: auto;
+}
+.tpt-simulate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 16px;
+}
+.tpt-simulate-item label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    color: #1f2937;
+    cursor: pointer;
+}
+.tpt-simulate-item label > span:first-of-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.tpt-hint {
+    font-size: 11px;
+    color: #6b7280;
+    padding-left: 22px;
+}
+.tpt-simulate-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+}
+
+/* ===== 主体 ===== */
+.tpt-main {
+    flex: 1 1 auto;
+    display: flex;
+    overflow: hidden;
+}
+
+/* ===== 编辑器 ===== */
+.tpt-editor-wrap {
+    flex: 1 1 60%;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-right: 1px solid #e5e7eb;
+    min-width: 0;
+}
+.tpt-editor-header {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.tpt-label-title {
+    font-size: 13px;
+    font-weight: 600;
+}
+.tpt-state {
+    font-size: 11px;
+    color: #6b7280;
+    padding: 2px 8px;
+    background: #e5e7eb;
+    border-radius: 10px;
+}
+.tpt-state.ready { background: #d1fae5; color: #065f46; }
+.tpt-state.busy { background: #fef3c7; color: #92400e; }
+.tpt-state.error { background: #fee2e2; color: #b91c2c; }
+.tpt-editor {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 12px;
+    background: #fff;
+}
+
+/* ===== 诊断面板 ===== */
+.tpt-panel {
+    flex: 1 1 40%;
+    display: flex;
+    flex-direction: column;
+    background: #f9fafb;
+    min-width: 320px;
+    max-width: 50%;
+}
+.tpt-panel-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+}
+.tpt-tab {
+    flex: 1 1 auto;
+    padding: 10px 14px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: #6b7280;
+    transition: all .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.tpt-tab:hover { color: #1f2937; }
+.tpt-tab.active {
+    color: #1e40af;
+    border-bottom-color: #1e40af;
+    background: #f9fafb;
+}
+.tpt-tab-pane {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 12px;
+    display: none;
+}
+.tpt-tab-pane.active { display: block; }
+
+/* ===== 诊断区 ===== */
+.tpt-section {
+    margin-bottom: 18px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 12px;
+}
+.tpt-section h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    border-left: 3px solid #2563eb;
+    padding-left: 8px;
+}
+.tpt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.tpt-table th, .tpt-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #f3f4f6;
+    text-align: left;
+}
+.tpt-table th {
+    background: #f3f4f6;
+    color: #6b7280;
+    font-weight: 500;
+    text-align: center;
+}
+.tpt-table td {
+    color: #1f2937;
+    font-variant-numeric: tabular-nums;
+}
+.tpt-table td.numeric { text-align: right; font-family: "Consolas", monospace; }
+.tpt-table td.diff-high { color: #b91c2c; font-weight: 600; }
+.tpt-table td.diff-low { color: #059669; }
+.tpt-table tr.symptom-row td {
+    background: #fef3c7 !important;
+    font-weight: 600;
+}
+.tpt-table tr.danger-row td {
+    background: #fee2e2 !important;
+}
+.tpt-table tfoot td {
+    background: #f3f4f6;
+    font-weight: 600;
+}
+
+/* ===== 时间线 ===== */
+.tpt-timeline {
+    margin: 0;
+    padding-left: 24px;
+    font-size: 12px;
+    color: #4b5563;
+    max-height: 200px;
+    overflow-y: auto;
+}
+.tpt-timeline li {
+    margin-bottom: 4px;
+    line-height: 1.5;
+}
+.tpt-timeline .time { color: #9ca3af; margin-right: 6px; }
+.tpt-timeline .ok { color: #059669; }
+.tpt-timeline .warn { color: #d97706; }
+.tpt-timeline .err { color: #b91c2c; }
+
+/* ===== 日志 ===== */
+.tpt-log {
+    margin: 0;
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 12px;
+    font-family: "Consolas", "Monaco", monospace;
+    font-size: 11px;
+    border-radius: 6px;
+    height: 100%;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.tpt-log .log-info { color: #93c5fd; }
+.tpt-log .log-warn { color: #fbbf24; }
+.tpt-log .log-error { color: #fca5a3; }
+.tpt-log .log-ok { color: #86efac; }
+.tpt-log .log-tag {
+    display: inline-block;
+    padding: 0 4px;
+    background: #334155;
+    border-radius: 2px;
+    margin-right: 4px;
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+/* 编辑器内部的样式覆盖提示 */
+#editorContainer iframe {
+    border: 1px solid #e5e7eb;
+    min-height: 800px;
+}
+
+/* chrome vs wkhtmltopdf 对比高亮 */
+.tpt-diff-symptom {
+    background: #fef3c7;
+    border-left: 3px solid #f59e0b;
+    padding: 8px 10px;
+    margin: 6px 0;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #92400e;
+}
+.tpt-diff-symptom strong { color: #78350f; }
+
+@media (max-width: 1100px) {
+    .tpt-main { flex-direction: column; }
+    .tpt-panel { max-width: none; }
+}
