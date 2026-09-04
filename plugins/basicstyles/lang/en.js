@@ -8,5 +8,6 @@ CKEDITOR.plugins.setLang( 'basicstyles', 'en', {
 	strike: 'Strikethrough',
 	subscript: 'Subscript',
 	superscript: 'Superscript',
-	underline: 'Underline'
+	underline: 'Underline',
+	doubleUnderline: 'Double underline'
 } );

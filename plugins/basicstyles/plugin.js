@@ -7,7 +7,7 @@ CKEDITOR.plugins.add( 'basicstyles', {
 	// jscs:disable maximumLineLength
 	lang: 'af,ar,az,bg,bn,bs,ca,cs,cy,da,de,de-ch,el,en,en-au,en-ca,en-gb,eo,es,es-mx,et,eu,fa,fi,fo,fr,fr-ca,gl,gu,he,hi,hr,hu,id,is,it,ja,ka,km,ko,ku,lt,lv,mk,mn,ms,nb,nl,no,oc,pl,pt,pt-br,ro,ru,si,sk,sl,sq,sr,sr-latn,sv,th,tr,tt,ug,uk,vi,zh,zh-cn', // %REMOVE_LINE_CORE%
 	// jscs:enable maximumLineLength
-	icons: 'bold,italic,underline,strike,subscript,superscript', // %REMOVE_LINE_CORE%
+	icons: 'bold,italic,underline,doubleunderline,strike,subscript,superscript', // %REMOVE_LINE_CORE%
 	hidpi: true, // %REMOVE_LINE_CORE%
 	init: function( editor ) {
 		var order = 0;
@@ -68,7 +68,22 @@ CKEDITOR.plugins.add( 'basicstyles', {
 					'u',
 					[ 'span', function( el ) {
 						if(el.attributes["data-hm-node"]) return false;
-						return el.styles[ 'text-decoration' ] == 'underline';
+						var td = el.styles[ 'text-decoration' ] || '';
+						return td == 'underline' ||
+							/\bunderline\b/.test( td );
+					} ]
+				],
+
+				doubleunderline: [
+					[ 'span', function( el ) {
+						if(el.attributes["data-hm-node"]) return false;
+						var cls = el.attributes[ 'class' ] || '';
+						return /\bHM-DoubleUnderline\b/.test( cls );
+					} ],
+					[ 'u', function( el ) {
+						if(el.attributes["data-hm-node"]) return false;
+						var cls = el.attributes[ 'class' ] || '';
+						return /\bHM-DoubleUnderline\b/.test( cls );
 					} ]
 				],
 
@@ -95,6 +110,7 @@ CKEDITOR.plugins.add( 'basicstyles', {
 		addButtonCommand( 'Bold', lang.bold, 'bold', config.coreStyles_bold );
 		addButtonCommand( 'Italic', lang.italic, 'italic', config.coreStyles_italic );
 		addButtonCommand( 'Underline', lang.underline, 'underline', config.coreStyles_underline );
+		addButtonCommand( 'DoubleUnderline', lang.doubleUnderline, 'doubleunderline', config.coreStyles_doubleUnderline );
 		addButtonCommand( 'Strike', lang.strike, 'strike', config.coreStyles_strike );
 		addButtonCommand( 'Subscript', lang.subscript, 'subscript', config.coreStyles_subscript );
 		addButtonCommand( 'Superscript', lang.superscript, 'superscript', config.coreStyles_superscript );
@@ -160,6 +176,24 @@ CKEDITOR.config.coreStyles_italic = { element: 'em', overrides: 'i' };
  * @member CKEDITOR.config
  */
 CKEDITOR.config.coreStyles_underline = { element: 'u' };
+
+/**
+ * The style definition that applies the <u>double underline</u> style to the text.
+ *
+ * The default implementation wraps the selection in a
+ * `<span class="HM-DoubleUnderline">` element, which is rendered as a double
+ * underline through {@link contents.css}. Override this configuration if
+ * you prefer a different element/attribute combination.
+ *
+ *		CKEDITOR.config.coreStyles_doubleUnderline = {
+ *			element: 'u',
+ *			attributes: { 'class': 'HM-DoubleUnderline' }
+ *		};
+ *
+ * @cfg
+ * @member CKEDITOR.config
+ */
+CKEDITOR.config.coreStyles_doubleUnderline = { element: 'span', attributes: { 'class': 'HM-DoubleUnderline' } };
 
 /**
  * The style definition that applies the <strike>strikethrough</strike> style to the text.

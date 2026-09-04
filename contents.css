@@ -497,6 +497,13 @@ span._2st_add {
     border-bottom: 3px double blue;
 }
 
+/* HM-DoubleUnderline: produced by the "Double underline" basicstyles button.
+   Uses the standard CSS Text-Decoration L4 value so the existing single
+   underline renderer is left untouched. */
+span.HM-DoubleUnderline {
+    text-decoration: underline double;
+}
+
 span._1st_del {
     text-decoration: line-through red;
 }

@@ -8,5 +8,6 @@ CKEDITOR.plugins.setLang( 'basicstyles', 'zh-cn', {
 	strike: '删除线',
 	subscript: '下标',
 	superscript: '上标',
-	underline: '下划线'
+	underline: '下划线',
+	doubleUnderline: '双下划线'
 } );

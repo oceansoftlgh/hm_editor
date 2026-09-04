@@ -55,7 +55,7 @@ CKEDITOR.editorConfig = function( config ) {
 		{ name: 'list', items: [ 'NumberedList', 'BulletedList']},
 		{ name: 'insert', items: [ 'Table', 'HorizontalRule', 'SpecialChar' ] },
 		{ name: 'styles', items: ['Containerstyle', 'Font', 'FontSize' ] },
-		{ name: 'basicstyles', items: [ 'Bold', 'Italic', 'Underline', 'Strike', 'Subscript', 'Superscript', '-',  'RemoveFormat' ] },
+		{ name: 'basicstyles', items: [ 'Bold', 'Italic', 'Underline', 'DoubleUnderline', 'Strike', 'Subscript', 'Superscript', '-',  'RemoveFormat' ] },
         { name: 'colors', items: [ 'TextColor', 'BGColor' ] },
 		{ name: 'clear', items: ['Clear'] },
 		{ name: 'pagebreak', items: ['PageBreak'] },
