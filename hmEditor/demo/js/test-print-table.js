@@ -183,7 +183,8 @@
     /** 加载模板文件 */
     function loadTemplateFile(url) {
         return new Promise((resolve, reject) => {
-            $.ajax({
+            // 注意: 这里的 $ 会被 IIFE 内部的 $(sel, ctx) 覆盖为 querySelector 工具函数, 所以必须用 jQuery (全局) 调用 ajax.
+            jQuery.ajax({
                 url: url,
                 dataType: 'html',
                 success: html => {
