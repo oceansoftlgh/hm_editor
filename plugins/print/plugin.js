@@ -968,7 +968,9 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
 
         // wkhtmltopdf 中 footerHtml 默认在 marginBottom 区域内贴底放置；
         // footer 与页面底部的距离 = marginBottom - footerHtml 实际渲染高度，
-        // 因此 marginBottom 必须是 footer 高度 + 用户下边距 bottomVal + 安全余量。
+        // 因此 marginBottom 必须是 footer 高度 + 用户下边距 bottomVal。
+        // 与原 paperFooterHeight = bottomVal + $(...).height() 完全等价：footer 距离严格为 bottomVal
+        // （wkhtmltopdf 渲染偏高时 footer 会被略微上抬，这是原代码几十年的默认行为，无需加 +N px 补偿）。
         // 任务: task/TableBreakpage
         var footerRealHeight = 0;
         if (papareFooterStr) {
@@ -982,9 +984,7 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
             footerRealHeight = _tbProbe.getBoundingClientRect().height;
             document.body.removeChild(_tbProbe);
         }
-        var dynamicMarginBottom = bottomVal + Math.ceil(footerRealHeight) + 2;
-        // +2 px 安全余量，吸收 wkhtmltopdf 与浏览器行高累积偏差；
-        // 无 footer 时 footerRealHeight = 0, dynamicMarginBottom = bottomVal + 2，不影响内容区
+        var dynamicMarginBottom = bottomVal + Math.ceil(footerRealHeight);
 
         var paperFooterToken = $.ajax({
             url: editorHref+'/emr-editor/dynamicFooter',
