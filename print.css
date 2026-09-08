@@ -21,6 +21,25 @@ table td, table th {
     position: static !important;
 }
 
+/* 修复 wkhtmltopdf 跨页拆 tr 时第二页头部留一行空白：
+   - border-spacing 在拆行时被重复累加，撑出空行
+   - 相对行高（line-height: 1.5 等）在 wkhtmltopdf 中与 chrome 存在 1-2 px 偏差累积
+   任务: task/TableBreakpage */
+table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+}
+tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+thead {
+    display: table-header-group;
+}
+tfoot {
+    display: table-footer-group;
+}
+
 /* 仅加粗打印时最后一列单元格的右边框，解决右侧线过细；不加 !important，隐藏右边框（内联样式）仍优先 */
 table:not(.dashed-border) td:last-child,
 table:not(.dashed-border) th:last-child {

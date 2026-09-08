@@ -966,6 +966,26 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
                 papareFooterStr + '</div>';
         }
 
+        // wkhtmltopdf 中 footerHtml 默认在 marginBottom 区域内贴底放置；
+        // footer 与页面底部的距离 = marginBottom - footerHtml 实际渲染高度，
+        // 因此 marginBottom 必须是 footer 高度 + 用户下边距 bottomVal + 安全余量。
+        // 任务: task/TableBreakpage
+        var footerRealHeight = 0;
+        if (papareFooterStr) {
+            var _tbProbe = document.createElement('div');
+            _tbProbe.style.cssText =
+                'position:absolute;visibility:hidden;left:-9999px;top:0;' +
+                'width:' + (paperOptPx[paperSize[0]].width - leftVal - rightVal) + 'px;' +
+                'font-family:SimSun;line-height:1.5;';
+            _tbProbe.innerHTML = papareFooterStr;
+            document.body.appendChild(_tbProbe);
+            footerRealHeight = _tbProbe.getBoundingClientRect().height;
+            document.body.removeChild(_tbProbe);
+        }
+        var dynamicMarginBottom = bottomVal + Math.ceil(footerRealHeight) + 2;
+        // +2 px 安全余量，吸收 wkhtmltopdf 与浏览器行高累积偏差；
+        // 无 footer 时 footerRealHeight = 0, dynamicMarginBottom = bottomVal + 2，不影响内容区
+
         var paperFooterToken = $.ajax({
             url: editorHref+'/emr-editor/dynamicFooter',
             type: 'post',
@@ -1055,7 +1075,7 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
             "encoding": 'UTF-8',
             "orientation": paperOrientation,
             "marginTop": paperHeaderHeight + 'px',
-            "marginBottom": paperFooterHeight + 'px',
+            "marginBottom": dynamicMarginBottom + 'px',
             "marginLeft": '0px',
             "marginRight": '0px',
             "headerHtml": paperHeaderToken ? (getConfig(editor).printBaseUrl || window.location.origin) + editorHref + '/emr-editor/dynamicHeaderFooter?uuid=' + paperHeaderToken.responseText : '',
