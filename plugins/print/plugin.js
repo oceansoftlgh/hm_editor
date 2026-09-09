@@ -923,6 +923,9 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
 
     var papareFooterStr = "";
     var paperFooterHeight = bottomVal;
+    // 无 footer 时回退到用户配置的下边距，避免 footerLen === 0 路径下
+    // dynamicMarginBottom 为 undefined 导致 marginBottom = "undefinedpx"。
+    var dynamicMarginBottom = bottomVal;
     if (footerLen > 0) {
 
         for (p = 0; p < footerLen; p++) {
@@ -984,7 +987,7 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
             footerRealHeight = _tbProbe.getBoundingClientRect().height;
             document.body.removeChild(_tbProbe);
         }
-        var dynamicMarginBottom = bottomVal + Math.ceil(footerRealHeight);
+        dynamicMarginBottom = bottomVal + Math.ceil(footerRealHeight);
 
         var paperFooterToken = $.ajax({
             url: editorHref+'/emr-editor/dynamicFooter',

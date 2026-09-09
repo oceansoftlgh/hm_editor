@@ -103,7 +103,7 @@ var server = app.listen(process.env.PORT||3071,'0.0.0.0',function(){
 	console.log('📄 Demo 页面地址（本地）：');
 	console.log('   ' + baseUrl + HM + '/demo/index.html');
 	console.log('   ' + baseUrl + HM + '/demo/ai-draft-demo.html');
-	console.log('   ' + baseUrl + HM + '/demo/newsimaple/demo.html');
+	console.log('   ' + baseUrl + HM + '/demo/test-print-table.html');
 	console.log('');
 
 	console.log('📦 JS 引用方式：');
