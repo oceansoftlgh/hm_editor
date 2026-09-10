@@ -884,13 +884,8 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
 
             papareHeaderStr += papareHeader.getOuterHtml();
 
-            paperHeaderHeight += $(papareHeader.$).height();
-
             papareHeader.remove();
         }
-        // 打印时预留的页眉 + 页边距
-        continuePrintParam.header = paperHeaderHeight;
-        continuePrintParam.start -= paperHeaderHeight;
 
         if (papareHeaderStr) {
             var headerOpacity = '';
@@ -910,6 +905,27 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
                 ';'+headerOpacity+'margin-right:' + paperMargin.right +'" class="'+ _class +'" >' +
                 papareHeaderStr + '</div>';
         }
+
+        // 跟 footer 路径一样, 用 _tbProbe 测实际渲染高度 (含 line-height:1.5 + SimSun 包裹).
+        // 原本 jQuery .height() 只测了原始 <table>, 漏算了外层 <div style="line-height:1.5">
+        // 让 header 实际渲染多出的高度, 表现为 wkhtmltopdf marginTop 区域底部出现空白,
+        // 紧贴 body 第一行内容上方. 任务: task/PageHeaderToBody
+        var headerRealHeight = 0;
+        if (papareHeaderStr) {
+            var _thProbe = document.createElement('div');
+            _thProbe.style.cssText =
+                'position:absolute;visibility:hidden;left:-9999px;top:0;' +
+                'width:' + (paperOptPx[paperSize[0]].width - leftVal - rightVal) + 'px;' +
+                'font-family:SimSun;line-height:1.5;';
+            _thProbe.innerHTML = papareHeaderStr;
+            document.body.appendChild(_thProbe);
+            headerRealHeight = _thProbe.getBoundingClientRect().height;
+            document.body.removeChild(_thProbe);
+        }
+        paperHeaderHeight = topVal + Math.ceil(headerRealHeight);
+        // 打印时预留的页眉 + 页边距
+        continuePrintParam.header = paperHeaderHeight;
+        continuePrintParam.start -= paperHeaderHeight;
 
         var paperHeaderToken = $.ajax({
             url: editorHref+'/emr-editor/dynamicHeader',
