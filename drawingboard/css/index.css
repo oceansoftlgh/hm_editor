@@ -163,13 +163,13 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-  border-radius: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 6px;
 }
 ::-webkit-scrollbar-thumb {
   background: #cdcdcd;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .submenu-layer{

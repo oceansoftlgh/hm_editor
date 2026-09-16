@@ -1,12 +1,12 @@
 ::-webkit-scrollbar {
-    /* width: 6px; */
-    height: 6px;
-    border-radius: 8px;
+    width: 4px;
+    height: 4px;
+    border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
     background: #cdcdcd;
-    border-radius: 8px;
+    border-radius: 6px;
 }
 
 /* 全局兜底：防止 currentColor 把光标染成与背景同色 */
@@ -924,13 +924,13 @@ ins.ice-no-decoration, del.ice-no-decoration {
         display: inline-block !important;
         text-align: center !important;
     }
-    
+
     .hm-barcode-container img {
         display: block !important;
         margin-left: auto !important;
         margin-right: auto !important;
     }
-    
+
     .hm-barcode-container span {
         display: block !important;
         text-align: center !important;
@@ -961,13 +961,13 @@ ins.ice-no-decoration, del.ice-no-decoration {
         display: inline-block !important;
         text-align: center !important;
     }
-    
+
     .hm-qrcode-container span[id^="qrcode_"] {
         display: block !important;
         margin-left: auto !important;
         margin-right: auto !important;
     }
-    
+
     .hm-qrcode-container > span:not([id^="qrcode_"]) {
         display: block !important;
         text-align: center !important;
@@ -1409,28 +1409,28 @@ em strong{
 /* endregion 打印样式 */
 
 /* 节点高亮样式 */
-.cke_node_highlight { 
+.cke_node_highlight {
 	outline: rgb(66, 151, 254) solid 2px;
-    animation: cke_highlight_pulse 0.6s ease-in-out; 
-    /* background-color: #fff3cd !important; 
-    border: 2px solid #ff6b35 !important; 
-    border-radius: 4px !important; 
+    animation: cke_highlight_pulse 0.6s ease-in-out;
+    /* background-color: #fff3cd !important;
+    border: 2px solid #ff6b35 !important;
+    border-radius: 4px !important;
     box-shadow: 0 0 15px rgba(255, 107, 53, 0.4) !important;  */
-    position: relative !important; 
-    z-index: 1000 !important; 
-} 
+    position: relative !important;
+    z-index: 1000 !important;
+}
 
 
 
-@keyframes cke_highlight_pulse { 
-    0% { transform: scale(1); } 
-    50% { transform: scale(1.05); } 
-    100% { transform: scale(1); } 
-} 
+@keyframes cke_highlight_pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
 
-@keyframes cke_highlight_glow { 
-    0%, 100% { opacity: 0.3; } 
-    50% { opacity: 0.7; } 
+@keyframes cke_highlight_glow {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
 }
 
 .hm-readonly-bgcolor{
@@ -1820,7 +1820,7 @@ span[data-hm-node=timebox][_notnull=true].concise-model:after{
     /* background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); */
     /* border-color: #3b82f6; */
     transform: translateY(-1px);
-    /* box-shadow: 
+    /* box-shadow:
         0 4px 8px rgba(0, 0, 0, 0.15),
         0 2px 4px rgba(0, 0, 0, 0.1); */
 }
