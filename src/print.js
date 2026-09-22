@@ -333,6 +333,7 @@ async function getPdfChrome(req, res) {
 
 	const pdffilePath = path.join(__dirname, DestinationFolder + tmpName);
 	log('[' + new Date().toLocaleString() + '] tmpName = ' + tmpName);
+	log('[chromeHtmlToPdf] raw htmlToken = ' + htmlToken);
 	try {
 		res.setHeader('Content-Type', 'application/json;charset=utf-8');
 
@@ -341,6 +342,26 @@ async function getPdfChrome(req, res) {
 			fs.mkdirSync(DestinationFolder, {recursive: true});
 		} catch (e) {
 			error('Cannot create folder ', e);
+		}
+
+		// 规范化 htmlToken：前端可能因 HMConfig.sdkHost 为空而传入纯路径，
+		// puppeteer 在 Node 端没有当前页面可解析，必须补成绝对 URL。
+		if (typeof htmlToken !== 'string' || !htmlToken.trim()) {
+			error('[chromeHtmlToPdf] htmlToken 为空');
+			res.status(400).json({ message: 'htmlToken 不能为空' });
+			return;
+		}
+		if (!/^https?:\/\//i.test(htmlToken)) {
+			var hostHeader = (req.headers && req.headers.host) ? String(req.headers.host).trim() : '';
+			if (!hostHeader) {
+				error('[chromeHtmlToPdf] 相对路径 htmlToken 但缺少 Host 头: ' + htmlToken);
+				res.status(400).json({ message: '无法解析 htmlToken 的 base URL' });
+				return;
+			}
+			var proto = (req.protocol || 'http').toLowerCase();
+			var sep = htmlToken.charAt(0) === '/' ? '' : '/';
+			htmlToken = proto + '://' + hostHeader + sep + htmlToken;
+			log('[chromeHtmlToPdf] normalized htmlToken = ' + htmlToken);
 		}
 
 		// 转换 pdf
