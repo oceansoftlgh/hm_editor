@@ -518,20 +518,24 @@ function doPrintChrome(editor, syncType, timeout, download, callback, downloadPd
     }
 
     var editorHref = getHost();
+    // editorHref 已是完整 URL(含 http(s)://)时,直接使用,不再拼接 printBaseUrl / window.location.origin
+    var urlPrefix = /^https?:\/\//.test(editorHref)
+        ? editorHref
+        : ((getConfig(editor).printBaseUrl || window.location.origin) + editorHref);
 
     var link = new CKEDITOR.dom.element('link');
     link.setAttribute('type', 'text/css');
     link.setAttribute('rel', 'stylesheet');
     var contentLink = link.clone();
-    contentLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + '/contents.css');
+    contentLink.setAttribute('href', urlPrefix + '/contents.css');
     head.append(contentLink);
 
     var fontLink = link.clone();
-    fontLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + '/vendor/font-awesome.min.css');
+    fontLink.setAttribute('href', urlPrefix + '/vendor/font-awesome.min.css');
     head.append(fontLink);
 
     var printLink = link.clone();
-    printLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) + editorHref + '/print.css');
+    printLink.setAttribute('href', urlPrefix + '/print.css');
 
     //printLink.setAttribute('media','print');//dosen't take effect? why?
     head.append(printLink);
@@ -554,7 +558,7 @@ function doPrintChrome(editor, syncType, timeout, download, callback, downloadPd
         var src = img.$.src.match('emr-editor(.*)');
         if (src && src.length == 2) {
             src = src[1];
-            img.setAttribute('src', (getConfig(editor).printBaseUrl || window.location.origin) + editorHref + src);
+            img.setAttribute('src', urlPrefix + src);
 
         }
     }
@@ -836,20 +840,24 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
     }
 
     var editorHref = getHost();
+    // editorHref 已是完整 URL(含 http(s)://)时,直接使用,不再拼接 printBaseUrl / window.location.origin
+    var urlPrefix = /^https?:\/\//.test(editorHref)
+        ? editorHref
+        : ((getConfig(editor).printBaseUrl || window.location.origin) + editorHref);
 
     var link = new CKEDITOR.dom.element('link');
     link.setAttribute('type', 'text/css');
     link.setAttribute('rel', 'stylesheet');
     var contentLink = link.clone();
-    contentLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + '/contents.css');
+    contentLink.setAttribute('href', urlPrefix + '/contents.css');
     head.append(contentLink);
 
     var fontLink = link.clone();
-    fontLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + '/vendor/font-awesome.min.css');
+    fontLink.setAttribute('href', urlPrefix + '/vendor/font-awesome.min.css');
     head.append(fontLink);
 
     var printLink = link.clone();
-    printLink.setAttribute('href', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + '/print.css');
+    printLink.setAttribute('href', urlPrefix + '/print.css');
     //printLink.setAttribute('media','print');//dosen't take effect? why?
     head.append(printLink);
 
@@ -1052,7 +1060,7 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
         var src = img.$.src.match('emr-editor(.*)');
         if (src && src.length == 2) {
             src = src[1];
-            img.setAttribute('src', (getConfig(editor).printBaseUrl || window.location.origin) +editorHref + src);
+            img.setAttribute('src', urlPrefix + src);
 
         }
     }
@@ -1097,8 +1105,8 @@ function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallb
             "marginBottom": dynamicMarginBottom + 'px',
             "marginLeft": '0px',
             "marginRight": '0px',
-            "headerHtml": paperHeaderToken ? (getConfig(editor).printBaseUrl || window.location.origin) + editorHref + '/emr-editor/dynamicHeaderFooter?uuid=' + paperHeaderToken.responseText : '',
-            "footerHtml": paperFooterToken ? (getConfig(editor).printBaseUrl || window.location.origin) + editorHref + '/emr-editor/dynamicHeaderFooter?uuid=' + paperFooterToken.responseText : ''
+            "headerHtml": paperHeaderToken ? urlPrefix + '/emr-editor/dynamicHeaderFooter?uuid=' + paperHeaderToken.responseText : '',
+            "footerHtml": paperFooterToken ? urlPrefix + '/emr-editor/dynamicHeaderFooter?uuid=' + paperFooterToken.responseText : ''
         }
     };
     if (syncType == "续打") { // 续打增加续打标志

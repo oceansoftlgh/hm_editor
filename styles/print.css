@@ -1,5 +1,5 @@
 body {
-	margin-bottom: 0px !important; 
+	margin-bottom: 0px !important;
 	word-break: normal;
 }
 
@@ -17,7 +17,7 @@ table {
    导致跨页重复表头时第一列标题错位/不显示、表头与表体间出现空行的问题。
    与根目录 print.css 保持一致 */
 table td, table th {
-    position: static !important;
+   position: static !important;
 }
 
 /* 仅加粗打印时最后一列单元格的右边框，解决右侧线过细；不加 !important，隐藏右边框仍优先 */

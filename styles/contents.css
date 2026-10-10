@@ -11,7 +11,7 @@ body {
     line-height: 1.5;
     box-shadow: 0 0 0.5cm rgba(0, 0, 0, 0.5);
     word-break: normal;
-    margin-bottom: 60px; 
+    margin-bottom: 60px;
 }
 
 div.emrWidget {
@@ -131,7 +131,7 @@ span[data-hm-span=left] {
 }
 
 table[data-hm-datatable] td{
-    /*position: relative; //造成单元格边框消失? */ 
+    /*position: relative; //造成单元格边框消失? */
 }
 
 table[data-hm-table=temperature] tbody[data-hm-tbody=header] tr:nth-child(1) > *,
