@@ -1306,7 +1306,7 @@ function checkDaiwenFont(body, papareHeaderStr, papareFooterStr) {
                 download = true;
             }
             if (!getConfig(editor).realtimePageBreak) {
-                doPrintChromeRealtimePage(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
+                doPrint(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
             } else {
                 doPrintChrome(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
             }
