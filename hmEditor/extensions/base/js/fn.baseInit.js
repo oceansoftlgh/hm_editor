@@ -134,10 +134,14 @@ HMEditor.fn({
         // 使 plugin init(发生在 CKEDITOR.replace 阶段)能正确读取, HMConfig 在此之后才赋值.
         var showSaveBtn = _t.options.showSaveBtn !== false;
         var showPrintBtn = _t.options.showPrintBtn !== false;
+        var showPrintPointBtn = _t.options.showPrintPointBtn !== false;
         var showPageBreakBtn = _t.options.showPageBreakBtn !== false;
+        var showTemplateSetting = _t.options.showTemplateSetting !== false;
         _t.editor.config.showSaveBtn = showSaveBtn;
         _t.editor.config.showPrintBtn = showPrintBtn;
+        _t.editor.config.showPrintPointBtn = showPrintPointBtn;
         _t.editor.config.showPageBreakBtn = showPageBreakBtn;
+        _t.editor.config.showTemplateSetting = showTemplateSetting;
         _t.editor.HMConfig = window.HMConfig = {
             designMode: _t.options.designMode || false,
             reviseMode: _t.options.reviseMode || false,
@@ -158,7 +162,9 @@ HMEditor.fn({
             // 工具栏按钮显隐 (运行时仍可通过 HMEditor.setShowSaveBtn / setShowPrintBtn / setShowPageBreakBtn 切换)
             showSaveBtn: showSaveBtn,
             showPrintBtn: showPrintBtn,
-            showPageBreakBtn: showPageBreakBtn
+            showPageBreakBtn: showPageBreakBtn,
+            showTemplateSetting: showTemplateSetting,
+            showPrintPointBtn: showPrintPointBtn
         };
         _t.editor.showTools = _t.options.hasOwnProperty('showTools') ? _t.options.showTools : true;
         // 根据 show*Btn 把不需要的按钮从 toolbar 中移除, 再刷新工具栏
@@ -171,6 +177,8 @@ HMEditor.fn({
         delete _t.options.showSaveBtn;
         delete _t.options.showPrintBtn;
         delete _t.options.showPageBreakBtn;
+        delete _t.options.showTemplateSetting;
+        delete _t.options.showPrintPointBtn;
     },
     /**
      * 根据 HMConfig 中的 show*Btn 从 editor.config.toolbar 中过滤掉对应按钮,

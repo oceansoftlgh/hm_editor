@@ -1353,14 +1353,16 @@ function checkDaiwenFont(body, papareHeaderStr, papareFooterStr) {
                     execPrintCommand(editor, pluginName, '打印');
                 }
             };
-            items['续打'] = {
-                label: '续打' + '<span class=\'hm-shortcut-label\'>' + ctrlKeyDisplay + '+' + shiftKeyDisplay + '+P</span>',
-                group: pluginName,
-                onClick: function () {
-                    execPrintCommand(editor, pluginName, '续打');
-                }
-            };
 
+            if (editor.config.showPrintPointBtn === true) {
+                items['续打'] = {
+                    label: '续打' + '<span class=\'hm-shortcut-label\'>' + ctrlKeyDisplay + '+' + shiftKeyDisplay + '+P</span>',
+                    group: pluginName,
+                    onClick: function () {
+                        execPrintCommand(editor, pluginName, '续打');
+                    }
+                };
+            }
 
             if (editor.config.showPrintBtn === true) {
                 editor.ui.add('Print', CKEDITOR.UI_MENUBUTTON, {

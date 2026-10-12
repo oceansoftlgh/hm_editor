@@ -275,7 +275,7 @@ CKEDITOR.plugins.add('datasource', {
             $div.find('#timeConfirm').on('click', function () {
                 var val = $interactTimebox.val();
                 var newValue = '';
-                
+
                 if (val == '') {
                     newValue = '';
                 } else {
@@ -286,10 +286,10 @@ CKEDITOR.plugins.add('datasource', {
                     }
                     newValue = val;
                 }
-                
+
                 // 在赋值之前，获取缓存的值并进行比较
                 var previousValue = $node.attr('_cachedTimeboxValue') || '';
-                
+
                 // 判断当前选择的值是否和缓存值不一样
                 if (previousValue !== newValue) {
                     // 调用 onElementChange 事件
@@ -301,10 +301,10 @@ CKEDITOR.plugins.add('datasource', {
                         }
                     }
                 }
-                
+
                 // 更新缓存值为新值
                 $node.attr('_cachedTimeboxValue', newValue);
-                
+
                 if (val == '') {
                     $node.text('\u200B');
                 } else {
@@ -325,10 +325,10 @@ CKEDITOR.plugins.add('datasource', {
             })
             $div.find('#timeClear').on('click', function () {
                 var newValue = '';
-                
+
                 // 在赋值之前，获取缓存的值并进行比较
                 var previousValue = $node.attr('_cachedTimeboxValue') || '';
-                
+
                 // 判断当前选择的值是否和缓存值不一样
                 if (previousValue !== newValue) {
                     // 调用 onElementChange 事件
@@ -340,7 +340,7 @@ CKEDITOR.plugins.add('datasource', {
                         }
                     }
                 }
-                
+
                 // 更新缓存值为新值
                 $node.attr('_cachedTimeboxValue', newValue);
 
@@ -507,13 +507,13 @@ CKEDITOR.plugins.add('datasource', {
             var $resultbox = $('<div id=interact-resultDiv class="panel-footer">' +
                 '<input id="freedom" type=text style="width:230px;margin:5px;height:30px;"' + readonly + '/>' +
                 '</div>');
-        
+
             $div.append($selectablebox);
             $div.append($resultbox);
             var resultInput = $resultbox.find('input');
             var tt = $node.text() || '';
             resultInput.val(tt);
-            
+
             // 缓存当前选择的值到节点上，用于后续判断是否发生变化
             var cachedValue = '';
             if (tt.replace(/\u200B/g, '') === '') {
@@ -632,11 +632,11 @@ CKEDITOR.plugins.add('datasource', {
                         }
                     }
                 }
-                
+
                 // 在赋值之前，获取缓存的值并进行比较
                 var previousValue = $node.attr('_cachedSearchboxValue') || '';
                 var newValue = resultInput.val().replace(/\u200B/g, '') || '';
-                
+
                 // 判断当前选择的值是否和缓存值不一样
                 if (previousValue !== newValue) {
                     // 调用 onElementChange 事件
@@ -648,10 +648,10 @@ CKEDITOR.plugins.add('datasource', {
                         }
                     }
                 }
-                
+
                 // 更新缓存值为新值
                 $node.attr('_cachedSearchboxValue', newValue);
-                
+
                 if (resultInput.val().replace(/\u200B/g, '') == '') {
                     $node.text('\u200B');
                     $pairNode.text('\u200B');
@@ -1439,7 +1439,7 @@ CKEDITOR.plugins.add('datasource', {
             var jointsymbol = $node.attr('_jointSymbol') || ',';
             var singleSelFlg = selectType == '单选';
             var $div = $('#interactDiv');
-            
+
             // 缓存当前选择的值到节点上，用于后续判断是否发生变化
             var cachedValue = '';
             if ($node.attr('_placeholdertext') === 'true') {
@@ -1486,7 +1486,7 @@ CKEDITOR.plugins.add('datasource', {
 
 
             $interactDropbox.on('click', function (evt) {
-                var $target = $(evt.target); 
+                var $target = $(evt.target);
                 // 选中 a
                 if ($target.is('a')) {
                     var curCheck = $target.children('input').is(":checked");
@@ -1548,11 +1548,11 @@ CKEDITOR.plugins.add('datasource', {
                         valStr += jointsymbol + str;
                     }
                 }
-                
+
                 // 在赋值之前，获取缓存的值并进行比较
                 var previousValue = $node.attr('_cachedDropboxValue') || '';
                 var newValue = valStr || '';
-                
+
                 // 判断当前选择的值是否和缓存值不一样
                 if (previousValue !== newValue) {
                     // 调用 onElementChange 事件
@@ -1564,10 +1564,10 @@ CKEDITOR.plugins.add('datasource', {
                         }
                     }
                 }
-                
+
                 // 更新缓存值为新值
                 $node.attr('_cachedDropboxValue', newValue);
-                
+
                 if (!valStr) {
                     var placeholder = $node.parent('.new-textbox').attr('_placeholder');
                     $node.html(placeholder);
@@ -1935,13 +1935,13 @@ CKEDITOR.plugins.add('datasource', {
                     $element = $(td.$);
                 }
                 var eleType = $element.attr('data-hm-node');
-                
+
                 // 检查是否在表格单元格内，用于删除后重置选择范围和清理残留属性
                 var isInTd = $element.closest('td').length > 0;
                 var $td = isInTd ? $element.closest('td') : null;
                 // 保存 td 上的 data-hm-node 属性值，用于删除后判断是否需要清理
                 var tdNodeType = $td && $td.length > 0 ? $td.attr('data-hm-node') : null;
-                
+
                 switch (eleType) {
                     case 'newtextbox':
                     case 'numbox':
@@ -1966,7 +1966,7 @@ CKEDITOR.plugins.add('datasource', {
                         $element.remove();
                         break;
                 }
-                
+
                 // 只在表格单元格内删除节点后，重置选择范围以确保是折叠状态
                 // 这样可以避免删除后 ranges[0].collapsed 变成 false 的问题
                 handleTableCellNodeDelete(editor, isInTd, $td, eleType, tdNodeType);
@@ -1985,7 +1985,7 @@ CKEDITOR.plugins.add('datasource', {
                     return;
                 }
                 var td = editor.elementPath().contains('td');
-                if (td && td.hasAttribute('data-hm-node')){ 
+                if (td && td.hasAttribute('data-hm-node')){
                     editor.showNotification('无法插入数据元到[非嵌套类型数据元内]');
                     return;
                 }
@@ -2117,12 +2117,14 @@ CKEDITOR.plugins.add('datasource', {
 			}
 		});
 
-        editor.ui.addButton && editor.ui.addButton('Datasource', {
-            label: '数据元',
-            command: 'datasource',
-            toolbar: 'document',
-            allowedContent: 'span[data-hm-*,contenteditable,_*](fa,fa-*)'
-        });
+        if (editor.config.showTemplateSetting === true) {
+            editor.ui.addButton && editor.ui.addButton('Datasource', {
+                label: '数据元',
+                command: 'datasource',
+                toolbar: 'document',
+                allowedContent: 'span[data-hm-*,contenteditable,_*](fa,fa-*)'
+            });
+        }
 
         if (editor.contextMenu) {
             editor.addMenuGroup('hm');
@@ -2971,7 +2973,7 @@ CKEDITOR.plugins.add('datasource', {
                 var startElement = evt.data.selection.getStartElement();
                 var isInDatasourceElement = false;
                 var isInDataSource = false;
-                
+
                 // 检查路径中是否包含数据元
                 for (var i = 0; i < elements.length; i++) {
                     var el = elements[i];
@@ -2984,13 +2986,13 @@ CKEDITOR.plugins.add('datasource', {
                         break;
                     }
                 }
-                
+
                 // 检查当前选区起始元素是否在可编辑的数据元内（用于控制字体样式按钮）
                 if (startElement) {
                     var current = startElement;
                     while (current && current.type === CKEDITOR.NODE_ELEMENT) {
                         var nodeType = current.getAttribute && current.getAttribute('data-hm-node');
-                        if ((nodeType && nodeType !== 'labelbox') || 
+                        if ((nodeType && nodeType !== 'labelbox') ||
                             current.hasClass('new-textbox') ||
                             current.hasClass('new-textbox-content')) {
                             isInDataSource = true;
@@ -2999,7 +3001,7 @@ CKEDITOR.plugins.add('datasource', {
                         current = current.getParent();
                     }
                 }
-                
+
                 // 数据元（行内元素span）的缩进功能控制 - 在所有模式下都需要禁用
                 // 当光标在数据元（包括labelbox标题）内部时，禁用块级元素的前后缩进功能
                 var indentCommand = editor.getCommand('indent');
@@ -3012,12 +3014,12 @@ CKEDITOR.plugins.add('datasource', {
                         outdentCommand.setState(CKEDITOR.TRISTATE_DISABLED);
                     }
                 }
-                
+
                 // 表单模式下控制样式按钮状态
                 // 检查startElement是否有class=emrWidget-content又有_contenteditable="false"属性的父级元素
-                if (!editor.HMConfig.designMode && startElement && startElement.$ && 
+                if (!editor.HMConfig.designMode && startElement && startElement.$ &&
                     $(startElement.$).parents('.emrWidget-content[_contenteditable="false"]').length > 0) {
-                    
+
                     // 控制样式按钮的启用/禁用状态
                     var styleCommands = ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'removeFormat'];
                     for (var j = 0; j < styleCommands.length; j++) {
@@ -3026,7 +3028,7 @@ CKEDITOR.plugins.add('datasource', {
                             command.setState(isInDataSource ? CKEDITOR.TRISTATE_OFF : CKEDITOR.TRISTATE_DISABLED);
                         }
                     }
-                    
+
                     // 控制其他UI组件（字体、颜色等）
                     var uiComponents = ['Font', 'FontSize', 'TextColor', 'BGColor'];
                     for (var k = 0; k < uiComponents.length; k++) {
@@ -3129,14 +3131,14 @@ CKEDITOR.plugins.add('datasource', {
                         evt.data.preventDefault();
                         return;
                     }
-                    
+
                     // 保护 r-model-gen-remark AI提示内容不被删除
                     var element = range0.startContainer;
                     if (element && element.type == CKEDITOR.NODE_TEXT) {
                         element = element.getParent();
                     }
                     // 检查是否在r-model-gen-remark元素内或者要删除r-model-gen-remark元素
-                    if (element && (element.hasClass('r-model-gen-remark') || 
+                    if (element && (element.hasClass('r-model-gen-remark') ||
                         element.getAscendant('.r-model-gen-remark', true) ||
                         (element.hasClass('new-textbox-content') && element.find('.r-model-gen-remark').count() > 0))) {
                         console.log('防止删除 AI 提示内容');
@@ -3239,7 +3241,7 @@ CKEDITOR.plugins.add('datasource', {
                             element = element.getParent();
                         }
                         // 检查是否在r-model-gen-remark元素内或者要删除r-model-gen-remark元素
-                        if (element && (element.hasClass('r-model-gen-remark') || 
+                        if (element && (element.hasClass('r-model-gen-remark') ||
                             element.getAscendant('.r-model-gen-remark', true) ||
                             (element.hasClass('new-textbox-content') && element.find('.r-model-gen-remark').count() > 0))) {
                             console.log('防止Delete键删除 AI 提示内容');
@@ -3249,7 +3251,7 @@ CKEDITOR.plugins.add('datasource', {
                             }
                             return;
                         }
-                        
+
                         if ((range0.endContainer.type === CKEDITOR.NODE_TEXT && range0.endOffset === range0.startContainer.getLength()) ||
                             (range0.endContainer.type === CKEDITOR.NODE_ELEMENT && range0.endOffset === range0.startContainer.getChildCount())) {
                             // 找之后有没有字符, 如果没有就必须加一个.
@@ -3606,7 +3608,7 @@ CKEDITOR.plugins.add('datasource', {
                                     console.log('删除新文本数据元');
                                     return;
                                 }
-                                
+
                                 // 增强删除保护 - 防止删除 r-model-gen-remark AI提示内容
                                 if ($placeholder.find('.r-model-gen-remark').length > 0) {
                                     console.log('防止删除 AI 提示内容');
@@ -3616,7 +3618,7 @@ CKEDITOR.plugins.add('datasource', {
                                     }
                                     return false;
                                 }
-                                
+
                                 console.log('防止删除 placeholder');
                                 // 这一句是必要的, 防止删除 placeholder, 虽然我也不知道为啥这样写就行
                                 lastPlaceholder &&
@@ -3645,7 +3647,7 @@ CKEDITOR.plugins.add('datasource', {
                             addPlaceHolderFlag = true;
                         }
                     }
-                    if (addPlaceHolderFlag && !composing) { 
+                    if (addPlaceHolderFlag && !composing) {
                         $newtextboxs.each(function () {
                             var $newtextbox = $(this);
                             placeholder = $newtextbox.attr('_placeholder');
@@ -3693,10 +3695,10 @@ CKEDITOR.plugins.add('datasource', {
                 var ranges = selection.getRanges();
                 var range0 = ranges[0] || new CKEDITOR.dom.range(editor.document);
                 // 检查当前元素是否在数据元内部（行内元素span）
-                var isInDatasourceElement = $(element.$).hasClass('new-textbox') || 
+                var isInDatasourceElement = $(element.$).hasClass('new-textbox') ||
                     $(element.$).hasClass('new-textbox-content') ||
                     $(element.$).closest('[data-hm-node]').length > 0;
-                
+
                 if (editor.HMConfig.designMode) {
                     if($(element.$).hasClass('new-textbox')||$(element.$).hasClass('new-textbox-content')){
                         // 如果是数据元，禁用horizontalrule按钮
@@ -3706,7 +3708,7 @@ CKEDITOR.plugins.add('datasource', {
                         editor.getCommand('horizontalrule').setState(CKEDITOR.TRISTATE_OFF);
                     }
                 }
-                
+
                 // 数据元（包括labelbox标题）作为行内元素（span），禁用块级元素的前后缩进功能
                 // 在所有模式下都需要禁用，防止点击labelbox后执行缩进导致页面结构损坏
                 var indentCommand = editor.getCommand('indent');
@@ -3719,11 +3721,11 @@ CKEDITOR.plugins.add('datasource', {
                         outdentCommand.setState(CKEDITOR.TRISTATE_DISABLED);
                     }
                 }
-                
+
                 // 注意：表单模式下控制样式按钮状态的逻辑已移至 selectionChange 事件中统一处理
                 // 这样可以避免 click 事件与 selectionChange 事件的时序竞争问题
                 // 同时也能正确处理通过键盘或拖拽选中文字的情况
-                
+
                 // 只读模式下新文本获焦可输入问题修复
                 if (editor.readOnly && $(element.$).parents().hasClass('new-textbox')) {
                     // range0.moveToPosition(element, CKEDITOR.POSITION_AFTER_END);
@@ -3768,7 +3770,7 @@ CKEDITOR.plugins.add('datasource', {
                         }
                         var radioContainer = element.getParent();
                         var _radioSelectType = radioContainer.getAttribute('_radio_select_type') || '1'; // 默认必选
-                        
+
                         // 计算单选按钮选项数量
                         var radioOptions = radioContainer.find('[data-hm-node="radiobox"]');
                         var optionCount = 0;
@@ -3779,12 +3781,12 @@ CKEDITOR.plugins.add('datasource', {
                                 optionCount++;
                             }
                         }
-                        
+
                         // 如果只有一个选项，且当前选项已选中，则允许取消选中
                         var isSingleOption = optionCount === 1;
                         var isSelected = element.getAttribute('_selected') == 'true';
                         var canDeselect = ('0' == _radioSelectType) || (isSingleOption && isSelected);
-                        
+
                         if (canDeselect && isSelected) {
                             element.removeAttribute('_selected');
                             element.removeClass('fa-dot-circle-o');
@@ -3929,7 +3931,7 @@ CKEDITOR.plugins.add('datasource', {
 
 
                     return;//label不支持点击响应
-                }            
+                }
                 popInteractive(evt, $(editable.$), editor);
 
                 checkContentListener(editor,evt,element.$);

@@ -436,11 +436,13 @@ CKEDITOR.plugins.add('document', {
         command.canUndo = false;
         command.readOnly = 0;
 
-        editor.ui.addButton && editor.ui.addButton('Document', {
-            label: '文档信息',
-            command: 'documentinfo',
-            toolbar: 'hm'
-        });
+        if (editor.config.showTemplateSetting === true) {
+            editor.ui.addButton && editor.ui.addButton('Document', {
+                label: '文档信息',
+                command: 'documentinfo',
+                toolbar: 'hm'
+            });
+        }
 
         function toggleParagraph(toggler) {
             var _element = editor.contextTargetElement;
@@ -638,16 +640,16 @@ CKEDITOR.plugins.add('document', {
             // 找到合适的插入点：参考实时分页，使用lastElement来定位
             var insertPoint = null;
             var $insertPoint = null;
-            
+
             // 如果在表格中，找到当前单元格或行
             var tableCell = element.contains('td') || element.contains('th');
             var tableRow = element.contains('tr');
             var table = element.contains('table', true, true);
-            
+
             if (tableCell || tableRow || table) {
                 // 在表格中：创建一个特殊的表格行来包含续打标识
                 // 这样既符合HTML规范，又能保持位置正确
-                var tableElement = table || (tableRow ? tableRow.getAscendant('table') : null) || 
+                var tableElement = table || (tableRow ? tableRow.getAscendant('table') : null) ||
                                   (tableCell ? tableCell.getAscendant('table') : null);
                 if (tableElement) {
                     var $table = $(tableElement.$);
@@ -658,7 +660,7 @@ CKEDITOR.plugins.add('document', {
                     } else if (tableRow) {
                         trElement = tableRow;
                     }
-                    
+
                     if (trElement) {
                         // 在目标行前面/后面插入一个特殊的表格行来包含续打标识
                         insertPoint = trElement;
@@ -676,8 +678,8 @@ CKEDITOR.plugins.add('document', {
                 }
             } else {
                 // 如果不是表格，查找p或其他块级元素
-                var blockElement = element.contains('p') || element.contains('div') || element.contains('h1') || 
-                                   element.contains('h2') || element.contains('h3') || element.contains('h4') || 
+                var blockElement = element.contains('p') || element.contains('div') || element.contains('h1') ||
+                                   element.contains('h2') || element.contains('h3') || element.contains('h4') ||
                                    element.contains('h5') || element.contains('h6') || element.contains('li');
                 if (blockElement) {
                     insertPoint = blockElement;
@@ -783,7 +785,7 @@ CKEDITOR.plugins.add('document', {
             var element = editor.elementPath();
             var body = editor.document.getBody();
             var $body = $(body.$);
-            
+
             if (toggler === 'settingUpNew') {
                 // 设置开始标识
                 var startMask = $body.parent().find('>.breakLineEleNewStart');
@@ -797,7 +799,7 @@ CKEDITOR.plugins.add('document', {
                 mask.addClass('breakLineEleNewStart');
                 editor.document.find('.breakLineEleNewStart').remove();
                 editor.document.getBody().getParent().append(mask);
-                
+
                 // 如果结束标识在开始标识之前，则删除结束标识
                 var endMask = $body.parent().find('>.breakLineEleNewEnd');
                 if (endMask.length > 0) {
@@ -831,7 +833,7 @@ CKEDITOR.plugins.add('document', {
                 mask.addClass('breakLineEleNewEnd');
                 editor.document.find('.breakLineEleNewEnd').remove();
                 editor.document.getBody().getParent().append(mask);
-                
+
                 // 如果开始标识在结束标识之后，则删除开始标识
                 var startMask = $body.parent().find('>.breakLineEleNewStart');
                 if (startMask.length > 0) {
@@ -898,13 +900,13 @@ CKEDITOR.plugins.add('document', {
             });
 
             editor.addMenuItem('续打标识(新)', {
-                label: '续打标识(新)',
+                label: '续打标识',
                 command: 'settingUpNew',
                 group: 'hm',
                 order: 1
             });
             editor.addMenuItem('结束标识(新)', {
-                label: '结束标识(新)',
+                label: '结束标识',
                 command: 'settingUpEndNew',
                 group: 'hm',
                 order: 1
@@ -943,20 +945,28 @@ CKEDITOR.plugins.add('document', {
 
             var contextItems = {};
             var onlyreadFlag = checkCurDomReadOnly(editor);
+            // 仅当 editor.HMConfig.realtimePageBreak === true 时, 才显示"续打设置"右键菜单.
+            // 注意: document plugin init 阶段 HMConfig 可能尚未赋值(由 fn.baseInit.initEditorConfig 在 CKEDITOR.replace 之后才写入),
+            // 所以这里用 HMConfig && HMConfig.realtimePageBreak === true 做防御; 右键触发时 HMConfig 已确定.
+            var showRealtimeMenu = !!(editor.HMConfig && editor.HMConfig.realtimePageBreak === true);
 
 
             if (onlyreadFlag) {
-                    contextItems['settingUp'] = CKEDITOR.TRISTATE_OFF;
-                    editor.commands['settingUpNew'].enable();
-                    editor.commands['settingUpEndNew'].enable();
-                    editor.commands['settingUpStart'].enable();
-                    editor.commands['settingUpEnd'].enable();
-                    editor.commands['cancelSettingUp'].enable();
+                    if (showRealtimeMenu) {
+                        contextItems['settingUp'] = CKEDITOR.TRISTATE_OFF;
+                        editor.commands['settingUpNew'].enable();
+                        editor.commands['settingUpEndNew'].enable();
+                        editor.commands['settingUpStart'].enable();
+                        editor.commands['settingUpEnd'].enable();
+                        editor.commands['cancelSettingUp'].enable();
+                    }
                 return contextItems;
             }
 
 
-            contextItems['settingUp'] = CKEDITOR.TRISTATE_OFF;
+            if (showRealtimeMenu) {
+                contextItems['settingUp'] = CKEDITOR.TRISTATE_OFF;
+            }
 
             contextItems['paragraph'] = CKEDITOR.TRISTATE_OFF;
             return contextItems;
@@ -2060,7 +2070,7 @@ CKEDITOR.plugins.add('document', {
             if (type == 'del' && range0.collapsed) {
                 return false;
             }
-            
+
             var selection = editor.getSelection(),
                 selectionHtml,
                 startEle = range0.startContainer,
@@ -2095,7 +2105,7 @@ CKEDITOR.plugins.add('document', {
                     }
                 }
             }
-            
+
             if (startEle && startEle.type != CKEDITOR.NODE_ELEMENT) {
                 startEle = startEle.getParent();
             }

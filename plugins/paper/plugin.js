@@ -170,11 +170,11 @@ CKEDITOR.plugins.add( 'paper', {
 		// 检查表格是否为第一个元素（在data-hm-widgetid容器下）
 		function isTableFirstElement(editor, table) {
 			var body = editor.document.getBody();
-			
+
 			// 向上查找包含data-hm-widgetid的容器
 			var parent = table.getParent();
 			var widget = null;
-			
+
 			// 向上遍历查找包含data-hm-widgetid的父元素
 			while (parent && !parent.equals(body)) {
 				if (parent.getAttribute && parent.getAttribute('data-hm-widgetid')) {
@@ -183,37 +183,37 @@ CKEDITOR.plugins.add( 'paper', {
 				}
 				parent = parent.getParent();
 			}
-			
+
 			// 检查widget容器下的第一个元素节点
 			var widgetChildren = widget.getChildren();
 			for (var i = 0; i < widgetChildren.count(); i++) {
 				var child = widgetChildren.getItem(i);
-				
+
 				// 跳过文本节点和注释节点
 				if (child.type !== CKEDITOR.NODE_ELEMENT) {
 					continue;
 				}
-				
+
 				// 如果第一个元素是目标表格，返回true
 				if (child.equals(table)) {
 					return true;
 				}
-				
+
 				// 如果第一个元素不是表格，返回false
 				return false;
 			}
-			
+
 			return false;
 		}
-		
+
 		// 检查表格是否为最后一个元素（在data-hm-widgetid容器下）
 		function isTableLastElement(editor, table) {
 			var body = editor.document.getBody();
-			
+
 			// 向上查找包含data-hm-widgetid的容器
 			var parent = table.getParent();
 			var widget = null;
-			
+
 			// 向上遍历查找包含data-hm-widgetid的父元素
 			while (parent && !parent.equals(body)) {
 				if (parent.getAttribute && parent.getAttribute('data-hm-widgetid')) {
@@ -222,27 +222,27 @@ CKEDITOR.plugins.add( 'paper', {
 				}
 				parent = parent.getParent();
 			}
-			
+
 			// 检查widget容器下的最后一个元素节点
 			var widgetChildren = widget.getChildren();
 			// 从后往前遍历
 			for (var i = widgetChildren.count() - 1; i >= 0; i--) {
 				var child = widgetChildren.getItem(i);
-				
+
 				// 跳过文本节点和注释节点
 				if (child.type !== CKEDITOR.NODE_ELEMENT) {
 					continue;
 				}
-				
+
 				// 如果最后一个元素是目标表格，返回true
 				if (child.equals(table)) {
 					return true;
 				}
-				
+
 				// 如果最后一个元素不是表格，返回false
 				return false;
 			}
-			
+
 			return false;
 		}
 
@@ -251,7 +251,7 @@ CKEDITOR.plugins.add( 'paper', {
 				table = path.contains( 'table', 1 );
 			switch(commandName){
 				case 'paperHeader_enable':
-								
+
 					// 检查是否已经存在其他页眉表格（只允许一个，排除当前表格）
 					var body = editor.document.getBody();
 					var existingHeaders = body.find('table[_paperheader="true"]');
@@ -263,13 +263,13 @@ CKEDITOR.plugins.add( 'paper', {
 							return;
 						}
 					}
-					
+
 					// 检查当前表格是否为第一个元素
 					if (!isTableFirstElement(editor, table)) {
 						editor.showNotification('设置页眉失败：表格必须是页面中的第一个元素，请将表格移到顶部后再设置。', 'warning', 3000);
 						return;
 					}
-					
+
 					table.setAttribute('_paperheader',true);
 					break;
 				case 'paperHeader_disable':
@@ -287,13 +287,13 @@ CKEDITOR.plugins.add( 'paper', {
 							return;
 						}
 					}
-					
+
 					// 检查当前表格是否为最后一个元素
 					if (!isTableLastElement(editor, table)) {
 						editor.showNotification('设置页脚失败：表格必须是页面中的最后一个元素，请将表格移到底部再设置。', 'warning', 3000);
 						return;
 					}
-					
+
 					table.setAttribute('_paperfooter',true);
 					break;
 				case 'paperFooter_disable':
@@ -478,11 +478,13 @@ CKEDITOR.plugins.add( 'paper', {
 			}
 		})
 
-		editor.ui.addButton && editor.ui.addButton( 'Paper', {
-			label: '纸张',
-			command: 'paper',
-			toolbar: 'document'
-		});
+		if (editor.config.showTemplateSetting === true) {
+			editor.ui.addButton && editor.ui.addButton('Paper', {
+				label: '纸张',
+				command: 'paper',
+				toolbar: 'document'
+			});
+		}
 
 		CKEDITOR.dialog.add( 'paper', this.path + 'dialogs/paper.js' );
 	}
