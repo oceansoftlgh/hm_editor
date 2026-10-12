@@ -1361,20 +1361,23 @@ function checkDaiwenFont(body, papareHeaderStr, papareFooterStr) {
                 }
             };
 
-            editor.ui.add('Print', CKEDITOR.UI_MENUBUTTON, {
-                label: '打印',
-                command: pluginName,
-                toolbar: 'document,50',
-                onMenu: function () {
-                    var activeItems = {};
-                    for (var prop in items)
-                        activeItems[prop] = CKEDITOR.TRISTATE_OFF;
-                    return activeItems;
-                }
-            });
 
-            editor.addMenuGroup(pluginName);
-            editor.addMenuItems(items);
+            if (editor.config.showPrintBtn === true) {
+                editor.ui.add('Print', CKEDITOR.UI_MENUBUTTON, {
+                    label: '打印',
+                    command: pluginName,
+                    toolbar: 'document,50',
+                    onMenu: function () {
+                        var activeItems = {};
+                        for (var prop in items)
+                            activeItems[prop] = CKEDITOR.TRISTATE_OFF;
+                        return activeItems;
+                    }
+                });
+
+                editor.addMenuGroup(pluginName);
+                editor.addMenuItems(items);
+            }
 
             // 键盘打印事件
             editor.addCommand('keyboard-print', {

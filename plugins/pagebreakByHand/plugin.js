@@ -23,11 +23,14 @@
                 label = '手动分页';
             }
 
-            editor.ui.addButton && editor.ui.addButton('PagebreakByHand', {
-                label: label,
-                command: pluginName,
-                toolbar: 'pagebreakByHand'
-            });
+            if (editor.config.showPageBreakBtn === true) {
+
+                editor.ui.addButton && editor.ui.addButton('PagebreakByHand', {
+                    label: label,
+                    command: pluginName,
+                    toolbar: 'pagebreakByHand'
+                });
+            }
         }
     });
     var cmd = {

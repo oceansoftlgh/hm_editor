@@ -130,13 +130,21 @@ HMEditor.fn({
     initEditorConfig: function () {
         var _t = this;
         _t.editor.options = _t.options;
+        // 工具栏按钮显隐: 默认 true; 显式传 false 才隐藏. 同时同步到 editor.config,
+        // 使 plugin init(发生在 CKEDITOR.replace 阶段)能正确读取, HMConfig 在此之后才赋值.
+        var showSaveBtn = _t.options.showSaveBtn !== false;
+        var showPrintBtn = _t.options.showPrintBtn !== false;
+        var showPageBreakBtn = _t.options.showPageBreakBtn !== false;
+        _t.editor.config.showSaveBtn = showSaveBtn;
+        _t.editor.config.showPrintBtn = showPrintBtn;
+        _t.editor.config.showPageBreakBtn = showPageBreakBtn;
         _t.editor.HMConfig = window.HMConfig = {
             designMode: _t.options.designMode || false,
             reviseMode: _t.options.reviseMode || false,
             readOnly: _t.options.readOnly || false,
             sdkHost: _t.options.sdkHost || '',
             realtimePageBreak: _t.options.realtimePageBreak || false, // 实时分页
-            // 零宽字符, Zero Width No-Break Space:  ​ , \ufeff(U+FEFF). (http://dev.ckeditor.com/ticket/1359)
+            // 零宽字符, Zero Width No-Break Space:   , \ufeff(U+FEFF). (http://dev.ckeditor.com/ticket/1359)
             zeroWidthChar: /[\u200B-\u200D\uFEFF]/g,
             zeroWidthCharStarted: /^[\u200B-\u200D\uFEFF]+/g,
             zeroWidthCharEnded: /[\u200B-\u200D\uFEFF]+$/g,
@@ -146,15 +154,60 @@ HMEditor.fn({
             editShowPaddingTopBottom: _t.options.editShowPaddingTopBottom || false, // 编辑时纸张设置里面的上下边距是否有效，默认为false
             multiPartHeader: _t.options.multiPartHeader || [], // 聚合病程实时分页时，页眉上转科换床信息
             allowModifyDatasource: _t.options.allowModifyDatasource || false, // 允许修改数据元名称和编码
-            printBaseUrl: _t.options.printBaseUrl || ''
-        }
+            printBaseUrl: _t.options.printBaseUrl || '',
+            // 工具栏按钮显隐 (运行时仍可通过 HMEditor.setShowSaveBtn / setShowPrintBtn / setShowPageBreakBtn 切换)
+            showSaveBtn: showSaveBtn,
+            showPrintBtn: showPrintBtn,
+            showPageBreakBtn: showPageBreakBtn
+        };
         _t.editor.showTools = _t.options.hasOwnProperty('showTools') ? _t.options.showTools : true;
+        // 根据 show*Btn 把不需要的按钮从 toolbar 中移除, 再刷新工具栏
+        _t._applyToolbarBtnVisibility();
         delete _t.options.designMode;
         delete _t.options.reviseMode;
         delete _t.options.readOnly;
         delete _t.options.sdkHost;
         delete _t.options.showTools;
+        delete _t.options.showSaveBtn;
+        delete _t.options.showPrintBtn;
+        delete _t.options.showPageBreakBtn;
     },
+    /**
+     * 根据 HMConfig 中的 show*Btn 从 editor.config.toolbar 中过滤掉对应按钮,
+     * 并调用 editor.ui.refresh() 让工具栏即时生效.
+     * _t.editor.HMConfig 必须已存在.
+     */
+    _applyToolbarBtnVisibility: function () {
+        var _t = this;
+        if (!_t.editor || !_t.editor.config || !_t.editor.HMConfig) return;
+        var hideMap = {
+            Save: _t.editor.HMConfig.showSaveBtn === false,
+            Print: _t.editor.HMConfig.showPrintBtn === false,
+            PagebreakByHand: _t.editor.HMConfig.showPageBreakBtn === false
+        };
+        var toolbar = _t.editor.config.toolbar;
+        var changed = false;
+        if (Object.prototype.toString.call(toolbar) === '[object Array]') {
+            for (var gi = 0; gi < toolbar.length; gi++) {
+                var group = toolbar[gi];
+                if (group && Object.prototype.toString.call(group.items) === '[object Array]') {
+                    var before = group.items.length;
+                    var kept = [];
+                    for (var ii = 0; ii < group.items.length; ii++) {
+                        var it = group.items[ii];
+                        if (typeof it === 'string' && hideMap[it]) continue;
+                        kept.push(it);
+                    }
+                    group.items = kept;
+                    if (kept.length !== before) changed = true;
+                }
+            }
+        }
+        if (changed && _t.editor.ui && typeof _t.editor.ui.refresh === 'function') {
+            try { _t.editor.ui.refresh(); } catch (e) { /* 旧版 ui 不支持 refresh 时静默 */ }
+        }
+    },
+
     /**
      * 初始化右键菜单监听
      */
@@ -233,11 +286,11 @@ HMEditor.fn({
      *     - itemIndex: 在组内的位置（从0开始，默认添加到组末尾）
      *     - createNewGroup: 是否创建新组（默认true）
      * @returns {Boolean}
-     * 
+     *
      * @example
      * // 添加到第一个工具栏组的第2个位置
      * position: { groupIndex: 0, itemIndex: 1 }
-     * 
+     *
      * // 创建新组并插入到第3个位置
      * position: { groupIndex: 2, createNewGroup: true }
      */
@@ -246,17 +299,17 @@ HMEditor.fn({
         if (!_t.editor) {
             return false;
         }
-        
+
         // 兼容旧方式：直接读取 _t.options.customToolbar
         var customToolbar = (options && options.customToolbar) || _t.options.customToolbar || [];
-        
+
         customToolbar.forEach(function (btn) {
             var name = btn.name + $.getUUId();
             var position = btn.position || {};
             var groupIndex = position.groupIndex;
             var itemIndex = position.itemIndex;
             var createNewGroup = position.createNewGroup !== false;
-            
+
             // 创建命令
             _t.editor.addCommand(name, {
                 exec: function (editor) {
@@ -275,17 +328,17 @@ HMEditor.fn({
                 icon: btn.icon || '',
                 toolbar: name
             });
-            
+
             // 根据 position 配置决定按钮位置
             var toolbar = _t.editor.config.toolbar;
-            
+
             if (createNewGroup && typeof groupIndex === 'number') {
                 // 在指定位置创建新组
                 var newGroup = {
                     name: name,
                     items: [name]
                 };
-                
+
                 if (groupIndex >= 0 && groupIndex < toolbar.length) {
                     toolbar.splice(groupIndex, 0, newGroup);
                 } else {

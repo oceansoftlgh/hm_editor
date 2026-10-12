@@ -66,11 +66,16 @@
         hidpi: true, // %REMOVE_LINE_CORE%
         init: function (editor) {
             var command = editor.addCommand(pluginName, saveCmd);
-            editor.ui.addButton && editor.ui.addButton('Save', {
-                label: editor.lang.save.toolbar,
-                command: pluginName,
-                toolbar: 'document'
-            });
+
+
+
+            if (editor.config.showSaveBtn === true) {
+                editor.ui.addButton && editor.ui.addButton('Save', {
+                    label: editor.lang.save.toolbar,
+                    command: pluginName,
+                    toolbar: 'document'
+                });
+            }
         }
     });
 })();
