@@ -785,6 +785,79 @@ function prepareHmLinedCellsForPrint($root) {
     });
 }
 
+/**
+ * 替代 doPrint 的 wkhtmltopdf 路径: 先实时分页, 再走 chromehtml2pdf.
+ * 解决 wkhtmltopdf 0.12.x 不拆超高 tr 的固有限制.
+ */
+function doPrintChromeRealtimePage(editor, syncType, timeout, download, callback, downloadPdfCallback) {
+    // 降级保护: pagebreak 插件未加载时退回 doPrintChrome
+    if (!CKEDITOR.plugins.pagebreakCmd) {
+        console.warn('[print] pagebreakCmd 未加载, 降级到 doPrintChrome');
+        doPrintChrome(editor, syncType, timeout, download, callback, downloadPdfCallback);
+        return;
+    }
+    console.log('[print] pagebreakCmd 加载,');
+
+    // 工具栏手动分页触发的自动分页链路 (已查证):
+    //   editor.execCommand('pagebreak')
+    //     -> editor.insertElement(div)  插入 <div class="hm-page-break">
+    //     -> CKEditor fire 'change' 事件 (contentChange)
+    //     -> plugins/document/plugin.js:2190 监听 'change'
+    //        -> pageBreak.performAutoPaging(editor, event)
+    // performAutoPaging 守卫: realtimePageBreak=false 时直接 return + 打 '不进行实时分页' 日志
+    // (plugins/pagebreak/plugin.js:1214-1217)。
+    // 直接调 performAutoPaging 跳过事件链, 与工具栏手动分页最终落点一致 (都是 performAutoPaging),
+    // 但不 fire 其他事件, 无副作用。
+    var cfg = editor.HMConfig || (editor.HMConfig = {});
+    var originalRealtimePageBreak = cfg.realtimePageBreak;
+    cfg.realtimePageBreak = true;
+
+    // 记录本轮打印触发前的分页计数, 用于在等待循环里判别"本轮 printTrigger 触发的分页是否结束".
+    // 之前用 `editor.autoPagebreakCounter >= 0` 是恒真条件, 与 `!autoPaging` 组合会在
+    // `performAutoPaging` 内 setTimeout(0) 把 autoPaging 置回 false 的间隙就命中, 把
+    // doPrintChrome 提前拉起来 (race condition).
+    var startCounter = editor.autoPagebreakCounter || 0;
+    var pollTimers = [];
+    var cleaned = false;
+
+    function cleanup() {
+        if (cleaned) return;
+        cleaned = true;
+        for (var i = 0; i < pollTimers.length; i++) {
+            window.clearTimeout(pollTimers[i]);
+        }
+        pollTimers = [];
+        // 注意: 这里 *不* 还原 cfg.realtimePageBreak. performAutoPaging 主流程 (IIFE)
+        // 末尾有一段 `if (!editor.HMConfig.realtimePageBreak) { ...; thisCmd.removeAllSplitters(editor); }`
+        // (plugins/pagebreak/plugin.js:2244-2247), 收尾时一旦发现 realtimePageBreak=false
+        // 就会把刚分好的分页符、页眉页脚容器全部拆掉, 后续 doPrintChrome 拿到的就是没分页的
+        // body, 表现为"页眉页脚没加载 / 没分页". 因此 print 流程期间必须保持
+        // realtimePageBreak=true, 直到 doPrintChrome 拿到快照结束为止.
+    }
+
+    function run() {
+        // 仍在分页中, 或本轮 printTrigger 触发的分页计数还没递增到位, 继续等.
+        // (本轮分页至少会 +1, 所以 counter 必须严格 > startCounter.)
+        if (CKEDITOR.plugins.pagebreakCmd.autoPaging ||
+            (editor.autoPagebreakCounter || 0) <= startCounter) {
+            pollTimers.push(window.setTimeout(run, 30));
+            return;
+        }
+        cleanup();
+        doPrintChrome(editor, syncType, timeout, download, callback, downloadPdfCallback);
+    }
+
+    // 用 setTimeout(0) 包装 performAutoPaging, 与分页主流程自身的 setTimeout(0) 对齐,
+    // 避免在同步立即把 autoPaging 置为 true 时, 紧接着同步进入 run() 起步就空转一轮.
+    window.setTimeout(function () {
+        if (!CKEDITOR.plugins.pagebreakCmd.autoPaging) {
+            console.log('CKEDITOR.plugins.pagebreakCmd.performAutoPaging');
+            CKEDITOR.plugins.pagebreakCmd.performAutoPaging(editor, {name: 'printTrigger'});
+        }
+        run();
+    }, 0);
+}
+
 function doPrint(editor, syncType, timeout, download, callback, downloadPdfCallback) {
     // 使用http打印
     var p;
@@ -1233,7 +1306,7 @@ function checkDaiwenFont(body, papareHeaderStr, papareFooterStr) {
                 download = true;
             }
             if (!getConfig(editor).realtimePageBreak) {
-                doPrint(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
+                doPrintChromeRealtimePage(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
             } else {
                 doPrintChrome(editor, syncType, timeout, download, savePrintFunction, downloadPdfCallback);
             }
