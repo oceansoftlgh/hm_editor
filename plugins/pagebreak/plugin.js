@@ -1304,7 +1304,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                 return;
             }
 
-            // region 保证每一次输入只执行一次函数
+                    // region 保证每一次输入只执行一次函数
             if (thisCmd.autoPaging) {
                 console.log('autoPaging, abort paging');
                 return;
@@ -1781,6 +1781,10 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                     // 下一页的字符往前挪, 有可能全挪完: 因为有margin的存在
                                     var lastTableInPrevPage = null;
                                     var cycleCount = 0;
+                                    // 优化: 跟踪是否移动了表格, while 退出后一次性 setPageOffset,
+                                    // 避免 while 内反复 layout thrashing (calcPageOffset 遍历所有 table + 每行 getComputedStyle 强制 layout).
+                                    // 100 页大文件 while 内可能移动数十个表格, 节流后从 N 次降为 1 次.
+                                    var hasTableMoved = false;
                                     while (!forceStopPaging && !isForceBreak && !doNotMoveUp &&
                                     nextPageContent.childNodes.length > 0 &&
                                     prevPage.offsetHeight <= logicPageHeight) {
@@ -1814,7 +1818,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                             prevPageContent.append(theFirstChar.node);
                                             combineFormat(editor, theFirstChar.node, true);
                                             if (theFirstChar.hasTable) {
-                                                setPageOffset(prevPage, calcPageOffset(prevPage, !!theFirstChar.tableHasConnector));
+                                                // 优化: 只标记, while 退出后一次性 setPageOffset
+                                                hasTableMoved = true;
                                             }
                                         } else {
                                             debugger;
@@ -1834,11 +1839,16 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                         }
 
                                         // (聚合病历专用) 如果前一个病历有强制分页标志, 且前后病历 id 不一致, 则添加强制分页标志
-                                        var prevContents = $(prevPageContent.lastChild).find('.emrWidget-content');
+                                        // 优化: 用原生 querySelectorAll 替代 jQuery, 避免 Sizzle 选择器 + jQuery 对象包装开销.
+                                        // 每个 while 迭代都执行, 100 页大文件节省数百次 jQuery 构造.
+                                        var prevLastChild = prevPageContent.lastChild;
+                                        var prevContents = (prevLastChild && prevLastChild.querySelectorAll)
+                                            ? prevLastChild.querySelectorAll('.emrWidget-content')
+                                            : [];
                                         if (prevContents.length > 0 && prevContents[prevContents.length - 1].getAttribute(SPLIT_AFTER_DOC) === 'true') {
                                             // 前页的最后一个病历 id
                                             var prevId = prevContents[prevContents.length - 1].getAttribute('data-hm-widgetid');
-                                            var nextContent = $(nextPageContent).find('.emrWidget-content');
+                                            var nextContent = nextPageContent.querySelectorAll('.emrWidget-content');
                                             // 如果后一页没有对应病历, 则在前一页上面放置一个临时分页标志用于快速识别分页信息
                                             if (nextContent.length === 0 || nextContent[0].getAttribute('data-hm-widgetid') !== prevId) {
                                                 prevPage.setAttribute(SPLIT_AFTER_DOC_TEMP, 'true');
@@ -1846,6 +1856,11 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                                 break;
                                             }
                                         }
+                                    }
+                                    // 优化: while 退出后, 一次性 setPageOffset (如果移动了表格)
+                                    // 避免 while 内反复 layout thrashing (setPageOffset 内部 read offsetHeight + write style, calcPageOffset 遍历所有 table 调 getComputedStyle).
+                                    if (hasTableMoved) {
+                                        setPageOffset(prevPage, calcPageOffset(prevPage, false));
                                     }
                                     var asd = 0;
                                 }
@@ -1870,6 +1885,11 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                     // 有可能全挪完: 因为有margin的存在
                                     var firstTableInNextPage = null;
                                     cycleCount = 0;
+                                    // 优化: 跟踪是否移动了表格, while 退出后一次性 setPageOffset,
+                                    // 避免 while 内反复 layout thrashing (calcPageOffset 遍历所有 table + 每行 getComputedStyle 强制 layout).
+                                    // 同时缓存 prevPageContent.offsetTop (while 内 prevPage 不会移动, offsetTop 不变), 避免每次 getLastChar 都读 offsetTop 触发 layout.
+                                    var hasTableMoved2 = false;
+                                    var prevPageContentOffsetTop = prevPageContent.offsetTop;
                                     while (!forceStopPaging && prevPage.offsetHeight > logicPageHeight) {
                                         if (cycleCount++ > thisCmd.MAX_CYCLE_COUNT) {
                                             autoPageError(editor, '超时: 前一页的字符往后挪');
@@ -1895,7 +1915,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                             forceDivide: false,
                                             firstTableInNextPage: firstTableInNextPage,
                                             // 父级元素的 offsetTop
-                                            parentTop: prevPageContent.offsetTop
+                                            // 优化: 缓存到 while 顶部 (while 内 prevPage 不动, offsetTop 不变)
+                                            parentTop: prevPageContentOffsetTop
                                         });
                                         if (!theLastChar.node) {
                                             // debugger;
@@ -1933,7 +1954,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                             nextPageContent.insertBefore(theLastChar.node, nextPageContent.firstChild);
                                             combineFormat(editor, theLastChar.node, false);
                                             if (theLastChar.hasTable) {
-                                                setPageOffset(prevPage, calcPageOffset(prevPage, !!theLastChar.tableHasConnector));
+                                                // 优化: 只标记, while 退出后一次性 setPageOffset
+                                                hasTableMoved2 = true;
                                             }
                                         } else {
                                             debugger
@@ -1950,6 +1972,11 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
 
                                             throw new Error('分页失败, 原因可能是有超出页面长度的元素');
                                         }
+                                    }
+                                    // 优化: while 退出后, 一次性 setPageOffset (如果移动了表格)
+                                    // 避免 while 内反复 layout thrashing.
+                                    if (hasTableMoved2) {
+                                        setPageOffset(prevPage, calcPageOffset(prevPage, false));
                                     }
                                 }
                             } catch (e) {
