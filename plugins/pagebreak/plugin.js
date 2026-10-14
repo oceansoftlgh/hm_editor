@@ -1318,7 +1318,12 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             // 执行分页
             setTimeout(function () {
                 console.log('-------------');
-                getFunExecTime('分页完成, 耗时', 1, function performAutoPaging1() {
+                getFunExecTime('分页完成, 耗时', 1, async function performAutoPaging1() {
+                    // 分页遮罩相关变量 (在循环和 finally 中可见)
+                    var pagingLayer = null;
+                    var pagingLayerShown = false;
+                    var pagingStartTime = Date.now();
+                    var PAGING_LAYER_THRESHOLD_MS = 200;
                     var tabIndex_1, page, newPage, i, _, pageSplitMarks,
                         prevPage, nextPage, prevPageContent, nextPageContent;
                     try {
@@ -1705,6 +1710,12 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
 
                         // --- 对每个分页符进行处理 ---
                         for (; !forceStopPaging && logicPageIndex < logicPages.length; logicPageIndex++) {
+                            // 累计耗时超过阈值才创建遮罩 (一次), 短分页不闪烁
+                            if (!pagingLayerShown && (Date.now() - pagingStartTime) > PAGING_LAYER_THRESHOLD_MS) {
+                                pagingLayerShown = true;
+                                console.debug('创建分页遮罩层');
+                                pagingLayer = addLayer('分页');
+                            }
                             console.debug('处理第' + (1 + logicPageIndex) + '/' + logicPages.length + '页');
 
                             timeLogger('页耗时', 0);
@@ -2013,6 +2024,9 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
 
                             timeEndLogger('页耗时', 0);
                             console.debug('\n');
+                            // A2: 每页处理完后让出主线程, 让浏览器 paint 遮罩和部分分页结果
+                            // 拆分页 + 多次 paint, 用户能看到“正在分页”遮罩 (累计耗时超过阈值后), 不再一次性跳到最终结果.
+                            await new Promise(function (resolve) { setTimeout(resolve, 0); });
                         }
                         // 当回车导致书签在页末, 且书签父级子节点只有书签 (书签父节点是p), 而且书签父级有分页连接符时, 需要把 p 挪到下一页.
                         if (bookmarks && bookmarks[0] && bookmarks[0].startNode) {
@@ -2075,6 +2089,12 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         throw(e);
                     } finally {
                         timeLogger('分页后处理', 0);
+                        // 清理分页遮罩 (无论是否创建过, pagingLayer 为 null 则跳过)
+                        if (pagingLayer) {
+                            pagingLayer.remove();
+                            pagingLayer = null;
+                        }
+                        pagingLayerShown = false;
                         thisCmd.autoPaging = false;
                         // 收尾: 取消隐藏删除内容
                         thisCmd.switchCssEdit(body);
