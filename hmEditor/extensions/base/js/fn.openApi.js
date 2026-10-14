@@ -520,6 +520,20 @@ HMEditor.fn({
         };
         this.editor.execCommand('print', commandData);
     },
+
+    /**
+     * 打印PDF
+     * @param {String} [type='打印'|'续打'] 操作类型，会透传给 print 命令
+     */
+    printPdf: function (type) {
+        // console.log("downloadPdf type", type);
+        if (typeof type === 'undefined') {
+            type = '打印';
+        }
+
+        this.editor.execCommand('print', type);
+    },
+
     /**
      * 在光标处插入内容
      * @param {String} 内容，可以是字符串或带标签的字符串
