@@ -122,7 +122,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             // // 把分页符调至顶层
             // moveToTop(editor, div.$);
             // thisCmd.packPageContents(editor);
-            // div.remove(); 
+            // div.remove();
             if(editor.document.findOne("[title='分页符']")){
                 var pageBreakH= editor.document.find("[title='分页符']").$;
                 //移除分页符
@@ -223,7 +223,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
         // 切换为打印的 css
         switchCssPrint: function switchCssPrint(editor, initSignature) {
             var body = editor.document.$.body;
-            
+
             // 先设置页面固定高度，确保切换前后高度一致，避免底部空白
             for (var i = 0; i < body.children.length; i++) {
                 var child = body.children[i];
@@ -232,7 +232,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     child.style.minHeight = '';
                 }
             }
-            
+
             // 切换样式（在高度固定后执行，这样隐藏元素不会导致布局变化）
             thisCmd.switchCssPreview($(body), initSignature);
         },
@@ -476,12 +476,12 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             // 页眉（绝对定位 top:0，放在页面内容之后，这样选区不会经过它）
             var clonedHeader = paperHeader.cloneNode(true);
             middleLayer.appendChild(clonedHeader);
-            
+
             // 设置页眉占位符高度（初始，同步设置以确保分页计算正确）
             headerPlaceHolder.style.height = clonedHeader.offsetHeight + 'px';
             // 设置页脚占位符高度（初始，同步设置以确保分页计算正确）
             footerPlaceHolder.style.height = clonedFooter.offsetHeight + 'px';
-            
+
             // 使用 ResizeObserver 实时监听页眉高度变化
             if (typeof ResizeObserver !== 'undefined') {
                 var headerObserver = new ResizeObserver(function(entries) {
@@ -493,7 +493,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     }
                 });
                 headerObserver.observe(clonedHeader);
-                
+
                 // 监听页脚高度变化
                 var footerObserver = new ResizeObserver(function(entries) {
                     for (var i = 0; i < entries.length; i++) {
@@ -1196,7 +1196,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             splittersRemoved.style.paddingTop = editor.HMConfig.editShowPaddingTopBottom ? paperMarginPx.top + 'px' : 0;
             splittersRemoved.style.paddingBottom = editor.HMConfig.editShowPaddingTopBottom ? paperMarginPx.bottom + 'px' : 0;
             splittersRemoved.style.paddingLeft = paperMarginPx.left + 'px';
-            splittersRemoved.style.paddingRight = paperMarginPx.right + 'px';           
+            splittersRemoved.style.paddingRight = paperMarginPx.right + 'px';
             splittersRemoved.style.width = CKEDITOR.plugins.paperCmd.logicPaperSize.width + 'px';
 
             splittersRemoved.style.background = 'white';
@@ -1715,6 +1715,11 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                 pagingLayerShown = true;
                                 console.debug('创建分页遮罩层');
                                 pagingLayer = addLayer('分页');
+
+
+                                // A2:添加分页遮罩层后让出主线程, 让浏览器 paint 遮罩和部分分页结果
+                                // 拆分页 + 多次 paint, 用户能看到“正在分页”遮罩 (累计耗时超过阈值后), 不再一次性跳到最终结果.
+                                await new Promise(function (resolve) { setTimeout(resolve, 0); });
                             }
                             console.debug('处理第' + (1 + logicPageIndex) + '/' + logicPages.length + '页');
 
@@ -2024,9 +2029,6 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
 
                             timeEndLogger('页耗时', 0);
                             console.debug('\n');
-                            // A2: 每页处理完后让出主线程, 让浏览器 paint 遮罩和部分分页结果
-                            // 拆分页 + 多次 paint, 用户能看到“正在分页”遮罩 (累计耗时超过阈值后), 不再一次性跳到最终结果.
-                            await new Promise(function (resolve) { setTimeout(resolve, 0); });
                         }
                         // 当回车导致书签在页末, 且书签父级子节点只有书签 (书签父节点是p), 而且书签父级有分页连接符时, 需要把 p 挪到下一页.
                         if (bookmarks && bookmarks[0] && bookmarks[0].startNode) {
@@ -2348,7 +2350,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                             var hmReminder = $body.find('.doc-reminder');
                             hmReminder.detach();
                             hmReminder.prependTo($body.find('.hm-logic-page').first());
-                        } 
+                        }
                     }
 
 
@@ -2392,7 +2394,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             thisCmd.sourcePath = this.path;
         },
 
-        init: function (editor) { 
+        init: function (editor) {
             if (thisCmd.AUTO_PAGING_DEBUG) {
                 console.debug('调试环境...');
             }
@@ -2500,11 +2502,11 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     function isSelectionCrossPage() {
                         var sel = editor.document.$.getSelection();
                         if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
-                        
+
                         var range = sel.getRangeAt(0);
                         var startPage = getLogicPage(range.startContainer);
                         var endPage = getLogicPage(range.endContainer);
-                        
+
                         return startPage && endPage && startPage !== endPage;
                     }
 
@@ -2526,7 +2528,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     // 临时移除所有 contenteditable=false 属性（保留页眉页脚分页符及其内部元素）
                     function removeContentEditableFalse() {
                         if (removedContentEditables.length > 0) return;
-                        
+
                         var doc = editor.document.$;
                         var elements = doc.querySelectorAll('[contenteditable="false"]');
                         for (var i = 0; i < elements.length; i++) {
@@ -2543,7 +2545,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     // 恢复 contenteditable=false 属性
                     function restoreContentEditableFalse() {
                         if (removedContentEditables.length === 0) return;
-                        
+
                         for (var i = 0; i < removedContentEditables.length; i++) {
                             removedContentEditables[i].setAttribute('contenteditable', 'false');
                         }
@@ -2563,7 +2565,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     // 恢复选区
                     function restoreSelection() {
                         if (!savedRange) return false;
-                        
+
                         var sel = editor.document.$.getSelection();
                         sel.removeAllRanges();
                         sel.addRange(savedRange);
@@ -2574,13 +2576,13 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     editable.on('mousedown', function(evt) {
                         if (!editor.HMConfig.realtimePageBreak) return;
                         if (evt.data.$.button !== 0) return;
-                        
+
                         // 如果不是 Shift+点击，清除保存的选区
                         if (!evt.data.$.shiftKey) {
                             savedRange = null;
                             return;
                         }
-                        
+
                         // 按住 Shift 键时启用跨页选择模式
                         removeContentEditableFalse();
                     });
@@ -2588,13 +2590,13 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     // mouseup: 如果是跨页选区，保存并恢复 contenteditable
                     editable.on('mouseup', function(evt) {
                         if (!editor.HMConfig.realtimePageBreak) return;
-                        
+
                         // 检查是否形成了跨页选区
                         if (isSelectionCrossPage()) {
                             // 保存选区范围
                             saveSelection();
                             console.log('[跨页选区] 已保存跨页选区，按 Ctrl/Cmd+C 复制');
-                            
+
                             // 延迟恢复，让用户看到选区效果
                             setTimeout(function() {
                                 restoreContentEditableFalse();
@@ -2610,7 +2612,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         var doc = editor.document.$;
                         var container = doc.createElement('div');
                         container.innerHTML = html;
-                        
+
                         // 移除页眉、页脚、分页符、占位符
                         var selectorsToRemove = [
                             '.' + thisCmd.PAGE_HEADER_CLASS,
@@ -2623,7 +2625,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         for (var i = 0; i < toRemove.length; i++) {
                             toRemove[i].parentNode.removeChild(toRemove[i]);
                         }
-                        
+
                         return container.innerHTML;
                     }
 
@@ -2632,7 +2634,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         var doc = editor.document.$;
                         var container = doc.createElement('div');
                         container.innerHTML = html;
-                        
+
                         // 移除页眉、页脚、分页符、占位符
                         var selectorsToRemove = [
                             '.' + thisCmd.PAGE_HEADER_CLASS,
@@ -2645,7 +2647,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         for (var i = 0; i < toRemove.length; i++) {
                             toRemove[i].parentNode.removeChild(toRemove[i]);
                         }
-                        
+
                         return container.textContent || container.innerText || '';
                     }
 
@@ -2653,13 +2655,13 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     function copyWithTempElement(filteredHtml) {
                         var doc = editor.document.$;
                         var sel = doc.getSelection();
-                        
+
                         // 保存当前选区
                         var originalRange = null;
                         if (sel && sel.rangeCount > 0) {
                             originalRange = sel.getRangeAt(0).cloneRange();
                         }
-                        
+
                         // 创建临时容器
                         var tempContainer = doc.createElement('div');
                         tempContainer.innerHTML = filteredHtml;
@@ -2668,13 +2670,13 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         tempContainer.style.top = '0';
                         tempContainer.setAttribute('contenteditable', 'true');
                         doc.body.appendChild(tempContainer);
-                        
+
                         // 选中临时容器的内容
                         var range = doc.createRange();
                         range.selectNodeContents(tempContainer);
                         sel.removeAllRanges();
                         sel.addRange(range);
-                        
+
                         // 执行复制
                         var success = false;
                         try {
@@ -2682,16 +2684,16 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         } catch (err) {
                             console.log('[跨页选区] execCommand 复制失败:', err);
                         }
-                        
+
                         // 清理临时容器
                         doc.body.removeChild(tempContainer);
-                        
+
                         // 恢复原来的选区
                         if (originalRange) {
                             sel.removeAllRanges();
                             sel.addRange(originalRange);
                         }
-                        
+
                         return success;
                     }
 
@@ -2699,23 +2701,23 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     editor.document.on('keydown', function(evt) {
                         if (!editor.HMConfig.realtimePageBreak) return;
                         if (!savedRange) return;
-                        
+
                         var e = evt.data.$;
                         var keyCode = e.keyCode;
                         var ctrlOrCmd = e.ctrlKey || e.metaKey;
-                        
+
                         // Ctrl/Cmd+C
                         if (ctrlOrCmd && keyCode === 67) {
                             // 阻止默认行为，我们手动处理复制
                             e.preventDefault();
                             e.stopPropagation();
-                            
+
                             // 临时移除 contenteditable=false
                             removeContentEditableFalse();
-                            
+
                             // 恢复选区
                             restoreSelection();
-                            
+
                             // 获取选区内容并过滤
                             try {
                                 var sel = editor.document.$.getSelection();
@@ -2724,10 +2726,10 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                     var fragment = range.cloneContents();
                                     var tempDiv = editor.document.$.createElement('div');
                                     tempDiv.appendChild(fragment);
-                                    
+
                                     var filteredHtml = filterHeaderFooter(tempDiv.innerHTML);
                                     var filteredText = getFilteredText(tempDiv.innerHTML);
-                                    
+
                                     // 使用 Clipboard API 复制过滤后的内容
                                     if (navigator.clipboard && navigator.clipboard.write && window.isSecureContext) {
                                         var htmlBlob = new Blob([filteredHtml], { type: 'text/html' });
@@ -2755,12 +2757,12 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                 console.log('[跨页选区] 复制出错:', err);
                                 editor.document.$.execCommand('copy');
                             }
-                            
+
                             // 恢复 contenteditable=false
                             setTimeout(function() {
                                 restoreContentEditableFalse();
                             }, 50);
-                            
+
                             // 清除保存的选区
                             savedRange = null;
                         }

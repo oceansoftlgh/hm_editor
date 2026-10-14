@@ -353,6 +353,14 @@ async function getPdfChrome(req, res) {
 		}
 		if (!/^https?:\/\//i.test(htmlToken)) {
 			var hostHeader = (req.headers && req.headers.host) ? String(req.headers.host).trim() : '';
+			// 兜底端口: 部署环境下 Host 头可能不带端口 (nginx 反代隐藏 / HMConfig.sdkHost 未配端口 / 后端跨代理转发)
+			// puppeteer 直连时需要带端口, 否则会连到 localhost:80/容器内其他服务, 找不到后端.
+			var fallbackPort = process.env.PORT || 3071;
+			if (!hostHeader) {
+				hostHeader = '127.0.0.1:' + fallbackPort;
+			} else if (!/:\d+$/.test(hostHeader)) {
+				hostHeader = hostHeader + ':' + fallbackPort;
+			}
 			if (!hostHeader) {
 				error('[chromeHtmlToPdf] 相对路径 htmlToken 但缺少 Host 头: ' + htmlToken);
 				res.status(400).json({ message: '无法解析 htmlToken 的 base URL' });
