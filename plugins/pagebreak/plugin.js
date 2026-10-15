@@ -1889,6 +1889,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                     // 避免 while 内反复 layout thrashing (calcPageOffset 遍历所有 table + 每行 getComputedStyle 强制 layout).
                                     // 同时缓存 prevPageContent.offsetTop (while 内 prevPage 不会移动, offsetTop 不变), 避免每次 getLastChar 都读 offsetTop 触发 layout.
                                     var hasTableMoved2 = false;
+                                    var lastInitialPageOffset = null;
                                     var prevPageContentOffsetTop = prevPageContent.offsetTop;
                                     while (!forceStopPaging && prevPage.offsetHeight > logicPageHeight) {
                                         if (cycleCount++ > thisCmd.MAX_CYCLE_COUNT) {
@@ -1918,6 +1919,10 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                             // 优化: 缓存到 while 顶部 (while 内 prevPage 不动, offsetTop 不变)
                                             parentTop: prevPageContentOffsetTop
                                         });
+                                        // 优化: 收集 getLastChar 切 TR 路径的 initialPageOffset, 外层 while 退出后统一调 setPageOffset
+                                        if (theLastChar.lastInitialPageOffset !== null) {
+                                            lastInitialPageOffset = theLastChar.lastInitialPageOffset;
+                                        }
                                         if (!theLastChar.node) {
                                             // debugger;
                                             continue;
@@ -1973,10 +1978,15 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                             throw new Error('分页失败, 原因可能是有超出页面长度的元素');
                                         }
                                     }
-                                    // 优化: while 退出后, 一次性 setPageOffset (如果移动了表格)
-                                    // 避免 while 内反复 layout thrashing.
-                                    if (hasTableMoved2) {
-                                        setPageOffset(prevPage, calcPageOffset(prevPage, false));
+                                    // 优化: 合并两处 setPageOffset, 共用一次 calcPageOffset (避免重复遍历所有 table + getComputedStyle, 节省 1 次 layout 触发).
+                                    if (hasTableMoved2 || lastInitialPageOffset !== null) {
+                                        var finalOffset = calcPageOffset(prevPage, false);
+                                        if (hasTableMoved2) {
+                                            setPageOffset(prevPage, finalOffset);
+                                        }
+                                        if (lastInitialPageOffset !== null) {
+                                            setPageOffset(prevPage, Math.min(lastInitialPageOffset, finalOffset));
+                                        }
                                     }
                                 }
                             } catch (e) {
@@ -4612,7 +4622,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                             }
                         } else if (last && last.nodeType === CKEDITOR.NODE_ELEMENT && last.offsetHeight === 0) {
                             // 如果最后一个字是 书签/无内容的新文本 就会这样, 然后如果前一个字符还是 br, 就需要先把书签挪到后一页去
-                            debugger
+                            //debugger
                             nodeClone = node.cloneNode();
                             addConnectorsWhenSplitting(node, nodeClone);
                             nodeClone.appendChild(last);
@@ -4779,7 +4789,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             }
 
             // region 最后一个字带格式: 多级 node
-            var returns = {node: null, hasTable: false, nodeRemoved: false};
+            var returns = {node: null, hasTable: false, nodeRemoved: false, lastInitialPageOffset: null};
             var lastChild = node.lastChild;
             var lastChar;
             var positionCss = $(node).css('position');
@@ -5156,8 +5166,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                         clearTableHeightOffset(prevTable);
 
                         // todo 胖罐子胖摔, 禁止在这里增加偏移量而导致死循环
-                        setPageOffset(args.prevPage,
-                            Math.min(initialPageOffset, calcPageOffset(args.prevPage, true)));
+                        // 优化: setPageOffset 移到外层 while 退出后统一执行, 避免每次切 cell 触发 calcPageOffset (遍历所有 table + getComputedStyle, layout 触发大).
+                        // initialPageOffset 通过 returns.lastInitialPageOffset 传回外层.
                     }
 
                     // 放回去
@@ -5339,6 +5349,10 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             }
 
             returns.node = lastChar;
+            // 优化: 把切 TR 路径记下的 initialPageOffset 传回外层, 外层 while 退出后统一调 setPageOffset
+            if (typeof initialPageOffset !== 'undefined') {
+                returns.lastInitialPageOffset = initialPageOffset;
+            }
             return returns;
             // endregion
         } catch (e) {
