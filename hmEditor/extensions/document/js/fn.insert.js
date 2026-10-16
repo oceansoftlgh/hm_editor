@@ -66,6 +66,119 @@ commonHM.component['documentModel'].fn({
         }
     },
 
+
+    /**
+     * 等待实时分页 (autoPaging=true) 完成. 期间用 30ms 间隔轮询 pagebreakCmd.autoPaging.
+     * 该标志在 plugins/pagebreak/plugin.js#performAutoPaging 入口被设为 true, 在 finally 块被置回 false,
+     * 因此中途进入的 performAutoPaging 会被 `if (thisCmd.autoPaging) return` 防重入直接丢弃.
+     * 在 insertTrHtmlToTbodyAtPosition 开头等待, 保证本次插入触发的部分分页一定能跑.
+     * 等待 interval 挂到 editor._pagingWaitIntervals, 由 pagebreak 插件 init 中的 beforeDestroy 钩子统一清理.
+     *
+     * @param {CKEDITOR.editor} editor 编辑器实例
+     * @returns {Promise<void>}
+     */
+    _waitForRealtimePaging: function (editor) {
+        var pagebreakCmd = CKEDITOR.plugins.pagebreakCmd;
+        if (!pagebreakCmd || !editor.HMConfig.realtimePageBreak || !pagebreakCmd.autoPaging) {
+            return Promise.resolve();
+        }
+        return new Promise(function (resolve) {
+            var fired = false;
+            var waitInterval = setInterval(function () {
+                if (fired) {
+                    clearInterval(waitInterval);
+                    return;
+                }
+                if (!pagebreakCmd.autoPaging) {
+                    fired = true;
+                    clearInterval(waitInterval);
+                    resolve();
+                }
+            }, 30);
+            if (!editor._pagingWaitIntervals) editor._pagingWaitIntervals = [];
+            editor._pagingWaitIntervals.push(waitInterval);
+        });
+    },
+
+    insertTrHtmlToTbodyAtPosition: async function (htmlContent, posTag) {
+        var _t = this;
+
+        if (!htmlContent) {
+            console.warn('insertHtml: HTML内容不能为空');
+            return false;
+        }
+        if (!posTag) {
+            console.warn('insertHtml: 目标位置不能为空');
+            return false;
+        }
+
+        var editor = _t.editor;
+        if (!editor) {
+            console.error('insertHtml: 编辑器实例未初始化');
+            return false;
+        }
+
+        // region 等待实时分页完成, 避免后续触发 performAutoPaging 时被防重入直接丢弃
+        await _t._waitForRealtimePaging(editor);
+        // endregion
+
+        try {
+
+            // 如果有 posTag，查找元素并在元素后插入
+            var editorBody = editor.document.getBody();
+            var $body = $(editorBody.$);
+
+            // 先通过 data-hm-code 查找
+            var $element = $body.find('[data-hm-code="' + posTag + '"]');
+
+            // 如果没找到，通过 data-hm-name 查找
+            if ($element.length === 0) {
+                $element = $body.find('[data-hm-name="' + posTag + '"]');
+            }
+
+            if ($element.length === 0) {
+                console.warn('insertHtml: 未找到定位元素，posTag=' + posTag);
+                return false;
+            }
+
+            // 获取第一个匹配的元素
+            var targetElement = $element.first()[0];
+            var ckElement = new CKEDITOR.dom.element(targetElement);
+
+            // 创建 range，定位到元素后
+            var range = editor.createRange();
+            range.setStartAfter(ckElement);
+            range.collapse(true);
+
+            // 在元素后插入HTML内容
+            editor.insertTrHtmlToTbody(htmlContent, 'text', range);
+
+            // 光标定位到插入HTML之前
+            // 插入后，CKEditor默认会将光标放在插入内容的末尾
+            // 我们需要将光标移到插入内容的起始位置（即元素后）
+            // 注意：ckElement 引用仍然有效，因为插入是在元素后进行的，元素本身没有被删除或移动
+            setTimeout(function() {
+                try {
+                    // 直接使用之前找到的元素引用，定位到元素后（即插入HTML之前）
+                    var cursorRange = editor.createRange();
+                    cursorRange.setStartAfter(ckElement);
+                    cursorRange.collapse(true);
+                    var selection = editor.getSelection();
+                    selection.removeAllRanges();
+                    selection.selectRanges([cursorRange]);
+                } catch (e) {
+                    console.warn('insertHtml: 设置光标位置失败', e);
+                }
+            }, 10);
+
+            // editor.editable().fire('togglePlaceHolder', {});
+            return true;
+        } catch (error) {
+            console.error('insertTrHtmlToTbodyAtPosition: 执行失败', error);
+            return false;
+        }
+    },
+
     /**
      * 插入HTML内容
      * @param {String} htmlContent 要插入的HTML内容

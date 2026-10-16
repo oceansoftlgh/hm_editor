@@ -328,7 +328,7 @@
 				var editor = this.editor;
 
 				doNotFocus || editor.focus();
-				editor.fire('saveSnapshot', {name: 'insertTrHtmlToTbody'});
+				// editor.fire('saveSnapshot', {name: 'insertTrHtmlToTbody'});
 
 				if (!range) {
 					// HTML insertion only considers the first range.
@@ -374,9 +374,9 @@
 				// Make the final range selection.
 				range.select();
 
-				afterInsert(this);
+				// afterInsert(this);
 
-				this.editor.fire('afterInsertHtml', {});
+				// this.editor.fire('afterInsertHtml', {});
 
 				// 部分分页: 复用 plugins/pagebreak/plugin.js performAutoPaging 的 'type' 优化分支,
 				// 仅从当前光标所在逻辑页之后开始重分, 避免每次 insertTrHtmlToTbody 都走全量分页.
@@ -394,7 +394,9 @@
 						} catch (err) {
 							console.error('[insertTrHtmlToTbody] 部分分页失败', err);
 						}
-					}, 0);
+						// 延迟到 30ms 让 fn.insert.js 的 setTimeout(10) 先把 selection 复位到 ckElement 之后.
+						// 否则 selection 还停留在分页循环脱锚后的状态, 第五次左右 nextTime getRanges() 永远返回空.
+					}, 30);
 				}
 			},
 

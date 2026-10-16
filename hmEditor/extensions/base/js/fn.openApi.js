@@ -782,8 +782,8 @@ HMEditor.fn({
      *
      * 使用说明，表格行数据html插入
      */
-    insertTrHtmlToTbody: function (htmlContent, posTag) {
-        return this.documentModel.insertTrHtmlToTbody(htmlContent, posTag);
+    insertTrHtmlToTbody: async function (htmlContent, posTag) {
+        return await this.documentModel.insertTrHtmlToTbody(htmlContent, posTag);
     },
 
     /**

@@ -241,8 +241,8 @@ commonHM.component['documentModel'].fn({
      * @param {String} posTag 定位标记（可选），如果提供，将通过 data-hm-code=posTag 或 data-hm-name=posTag 查找元素，在元素后插入HTML，完成后光标定位到插入HTML之前
      * @returns {Boolean} 是否成功插入
      */
-    insertTrHtmlToTbody: function (htmlContent, posTag) {
+    insertTrHtmlToTbody: async function (htmlContent, posTag) {
         var _t = this;
-        return _t.insertTrHtmlToTbodyAtPosition(htmlContent, posTag);
+        return await _t.insertTrHtmlToTbodyAtPosition(htmlContent, posTag);
     }
 });

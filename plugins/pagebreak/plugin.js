@@ -3072,6 +3072,18 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     page.removeAttribute('page_num');
                 }
             });
+
+            // region 清理分页等待 interval:
+            // insertTrHtmlToTbodyAtPosition 等待实时分页完成时, 会把 setInterval 引用
+            // 挂到 editor._pagingWaitIntervals. 编辑器销毁前统一 clearInterval 避免悬挂定时器.
+            editor.on('beforeDestroy', function clearPagingWaitIntervals() {
+                if (editor._pagingWaitIntervals && editor._pagingWaitIntervals.length) {
+                    for (var i = editor._pagingWaitIntervals.length - 1; i >= 0; i--) {
+                        clearInterval(editor._pagingWaitIntervals[i]);
+                    }
+                    delete editor._pagingWaitIntervals;
+                }
+            });
             // endregion
             // endregion
         },
