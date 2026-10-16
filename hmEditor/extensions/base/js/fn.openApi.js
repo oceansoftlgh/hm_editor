@@ -774,8 +774,18 @@ HMEditor.fn({
      * 2. insertHtml(htmlContent, posTag) - 在指定元素后插入HTML，光标定位到插入HTML之前
      */
     insertHtml: function (htmlContent, posTag) {
-        return this.documentModel.insertHtml(htmlContent, posTag);
+        return this.documentModel.insertTrHtmlToTbody(htmlContent, posTag);
     },
+
+    /**
+     * insertTrHtmlToTbody
+     *
+     * 使用说明，表格行数据html插入
+     */
+    insertTrHtmlToTbody: function (htmlContent, posTag) {
+        return this.documentModel.insertTrHtmlToTbody(htmlContent, posTag);
+    },
+
     /**
      * 获取光标所在（或选区范围内）的数据元
      * 从选区起点向上查找最近的带 data-hm-code 的数据元节点（不含 labelbox），取值规则与文档保存一致

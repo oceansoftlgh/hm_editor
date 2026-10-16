@@ -1135,6 +1135,10 @@
 			this.fire( 'insertHtml', { dataValue: html, mode: mode, range: range, doNotFocus: doNotFocus } );
 		},
 
+		insertTrHtmlToTbody: function( html, mode, range, doNotFocus ) {
+			this.fire( 'insertTrHtmlToTbody', { dataValue: html, mode: mode, range: range, doNotFocus: doNotFocus } );
+		},
+
 		/**
 		 * Inserts text content into the currently selected position in the
 		 * editor in WYSIWYG mode. The styles of the selected element will be applied to the inserted text.

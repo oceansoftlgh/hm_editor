@@ -323,6 +323,81 @@
 				this.editor.fire( 'afterInsertHtml', {} );
 			},
 
+
+			insertTrHtmlToTbody: function (data, mode, range, doNotFocus) {
+				var editor = this.editor;
+
+				doNotFocus || editor.focus();
+				editor.fire('saveSnapshot', {name: 'insertTrHtmlToTbody'});
+
+				if (!range) {
+					// HTML insertion only considers the first range.
+					// Note: getRanges will be overwritten for tests since we want to test
+					// custom ranges and bypass native selections.
+					range = editor.getSelection().getRanges()[0];
+				}
+				console.log("editor insertTrHtmlToTbody mode", "unfiltered_html");
+				console.log("editor insertTrHtmlToTbody", data);
+
+				var doc = range.document,
+					scratchTbody = doc.createElement('tbody');
+				scratchTbody.$.innerHTML = data;
+
+				var rows = [], row = scratchTbody.getFirst();
+				while (row) {
+					var next = row.getNext();
+					if (row.type == CKEDITOR.NODE_ELEMENT && row.is('tr'))
+						rows.push(row);
+					row = next;
+				}
+
+				var tbody = range.startContainer;
+				var startOffset = range.startOffset;
+				var nextSibling = tbody.getChild(startOffset);
+
+				var parentNode = tbody.$;
+				if (nextSibling) {
+					// Anchor present: place rows[0] just before the anchor,
+					// then chain the remaining rows after it.
+					parentNode.insertBefore(rows[0].$, nextSibling.$);
+					for (var i = 1; i < rows.length; i++) {
+						rows[i - 1].insertAfter(rows[i]);
+					}
+				} else {
+					// No anchor inside the tbody (empty or past the end): append.
+					for (var i = 0; i < rows.length; i++) {
+						parentNode.appendChild(rows[i].$);
+					}
+				}
+				range.moveToPosition(rows[rows.length - 1], CKEDITOR.POSITION_AFTER_END);
+
+				// Make the final range selection.
+				range.select();
+
+				afterInsert(this);
+
+				this.editor.fire('afterInsertHtml', {});
+
+				// 部分分页: 复用 plugins/pagebreak/plugin.js performAutoPaging 的 'type' 优化分支,
+				// 仅从当前光标所在逻辑页之后开始重分, 避免每次 insertTrHtmlToTbody 都走全量分页.
+				// currentNode 在 performAutoPaging 内部通过 editor.elementPath() 实时取,
+				// 因此 setTimeout 让光标先稳定在插入行末尾即可正确取得 logicPageIndex.
+				var pagebreakCmd = CKEDITOR.plugins.pagebreakCmd;
+				if (pagebreakCmd && editor.HMConfig.realtimePageBreak) {
+					setTimeout(function () {
+						try {
+							// data.name 仅用于 [自动分页 - 事件溯源] 的可读性, 不参与优化分支判定.
+							pagebreakCmd.performAutoPaging(editor, {
+								name: 'type',
+								data: { name: 'afterinsertTrHtmlToTbody' }
+							});
+						} catch (err) {
+							console.error('[insertTrHtmlToTbody] 部分分页失败', err);
+						}
+					}, 0);
+				}
+			},
+
 			/**
 			 * Inserts HTML into the position in the editor determined by the range.
 			 *
@@ -855,6 +930,9 @@
 
 				this.attachListener( editor, 'insertHtml', function( evt ) {
 					this.insertHtml( evt.data.dataValue, evt.data.mode, evt.data.range , evt.data.doNotFocus );
+				}, this );
+				this.attachListener( editor, 'insertTrHtmlToTbody', function( evt ) {
+					this.insertTrHtmlToTbody( evt.data.dataValue, evt.data.mode, evt.data.range , evt.data.doNotFocus );
 				}, this );
 				this.attachListener( editor, 'insertElement', function( evt ) {
 					this.insertElement( evt.data );
@@ -1666,6 +1744,8 @@
 			// any insertion is pointless (http://dev.ckeditor.com/ticket/10339).
 			if ( data && processDataForInsertion( that, data ) ) {
 				// DATA INSERTION
+				console.log("insert data",data);
+				console.log("insert that",that);
 				insertDataIntoRange( that );
 			}
 
