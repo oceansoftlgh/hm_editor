@@ -85,6 +85,7 @@
                                         <button id="btnInsertDataAtCursor" type="button">光标插入内容</button>
                                         <button id="btnInsertImageAtCursor" type="button">光标插入图片</button>
                                         <button id="btnInsertHtml" type="button">插入HTML</button>
+                                        <button id="btnInsertHtmlTr" type="button">插入表格HTML</button>
                                         <button id="btnMenu" type="button">自定义菜单</button>
                                         <button id="btnReadOnly" type="button">只读模式</button>
                                         <button id="btnRevise" type="button">修订模式</button>
@@ -255,7 +256,7 @@
                     <button id="btnCancelDeleteDoc" class="dialog-btn">取消</button>
                 </div>
             </div>
-            
+
             <!-- 插入数据元_输入框 -->
             <div class="dialogBox insertMetaDataInfo">
                 <h3>演示用 - 输入数据元参数</h3>
@@ -271,7 +272,7 @@
                     <a href="javascript:void(0);" class="quick-link quick-link-metadata"
                         data-file="file/metadata_sample_001.json">例_姓名</a>
                     <a href="javascript:void(0);" class="quick-link quick-link-metadata"
-                        data-file="file/metadata_sample_002.json">例_出生日期</a> 
+                        data-file="file/metadata_sample_002.json">例_出生日期</a>
                 </div>
                 <div>
                     <button id="btnConfirmMetaData" class="dialog-btn btn-primary">确定</button>
@@ -341,6 +342,28 @@
                 <div>
                     <button id="btnConfirmInsertHtml" class="dialog-btn btn-primary">确定</button>
                     <button id="btnCancelInsertHtml" class="dialog-btn">取消</button>
+                </div>
+            </div>
+            <!-- 插入HTML对话框 -->
+            <div class="dialogBox insertHtmlTrDialog">
+                <h3>演示用 - 插入HTML</h3>
+                <div class="input-group">
+                    <label>HTML内容：</label>
+                    <textarea id="insertHtmlTrContent" placeholder="请输入要插入的HTML内容" rows="6"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>定位标记（可选）：</label>
+                    <input type="text" id="insertHtmlTrPosTag" placeholder="请输入data-hm-code或data-hm-name的值，留空则在光标处插入">
+                </div>
+                <div class="help-text">
+                    使用说明：<br>
+                    1. 只填写HTML内容：在光标处插入HTML<br>
+                    2. 填写HTML内容和定位标记：在指定元素后插入HTML，光标定位到插入HTML之前<br>
+                    定位标记将通过 data-hm-code 或 data-hm-name 查找元素
+                </div>
+                <div>
+                    <button id="btnConfirmInsertHtmlTr" class="dialog-btn btn-primary">确定</button>
+                    <button id="btnCancelInsertHtmlTr" class="dialog-btn">取消</button>
                 </div>
             </div>
 
@@ -538,7 +561,7 @@
                 <div>
                     <button id="btnConfirmReadOnly" class="dialog-btn btn-primary">确定</button>
                     <button id="btnCancelReadOnly" class="dialog-btn">取消</button>
-                    <div class="help-text">编码为空则对所有文档设置只读模式；<br>输入数据元code集合后按数据元设置只读；</div> 
+                    <div class="help-text">编码为空则对所有文档设置只读模式；<br>输入数据元code集合后按数据元设置只读；</div>
                 </div>
             </div>
 

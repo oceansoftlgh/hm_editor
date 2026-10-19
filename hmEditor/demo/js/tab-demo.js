@@ -1824,6 +1824,13 @@ $(document).ready(function () {
         }
         $('.insertHtmlDialog').show();
     });
+    $('#btnInsertHtmlTr').click(function () {
+        if (!window.tabManager.currentTabId) {
+            showEditorNotOpenDialog('插入HTML');
+            return;
+        }
+        $('.insertHtmlTrDialog').show();
+    });
 
     // 确认插入HTML
     $('#btnConfirmInsertHtml').on('click', async function () {
@@ -1849,12 +1856,42 @@ $(document).ready(function () {
             showAlertDialog('插入HTML失败: ' + e.message);
         }
     });
+    // 确认插入HTML
+    $('#btnConfirmInsertHtmlTr').on('click', async function () {
+        const htmlContent = $('#insertHtmlTrContent').val();
+        const posTag = $('#insertHtmlTrPosTag').val();
+
+        if (!htmlContent) {
+            showAlertDialog('请输入要插入的HTML内容');
+            return;
+        }
+
+        try {
+            const editor = await window.tabManager.getCurrentEditor();
+            const result = editor.insertTrHtmlToTbody(htmlContent, posTag || undefined);
+            if (result === false) {
+                showAlertDialog('插入HTML失败，请检查定位标记是否正确');
+            } else {
+                $('.insertHtmlTrDialog').hide();
+                $('#insertHtmlTrContent').val('');
+                $('#insertHtmlTrPosTag').val('');
+            }
+        } catch (e) {
+            showAlertDialog('插入HTML失败: ' + e.message);
+        }
+    });
 
     // 取消插入HTML
     $('#btnCancelInsertHtml').click(function () {
         $('.insertHtmlDialog').hide();
         $('#insertHtmlContent').val('');
         $('#insertHtmlPosTag').val('');
+    });
+    // 取消插入HTML
+    $('#btnCancelInsertHtmlTr').click(function () {
+        $('.insertHtmlTrDialog').hide();
+        $('#insertHtmlTrContent').val('');
+        $('#insertHtmlTrPosTag').val('');
     });
 
     async function getHtml() {
@@ -3864,7 +3901,7 @@ function formatQualityRemindParams(params) {
 /** 演示主工具栏中「普通」按钮 id 顺序（与 index.html 一致，不含 AI 区） */
 var TOOLBAR_REGULAR_BUTTON_IDS = [
     'btnInsertDoc', 'btnDeleteDoc', 'btnSetData', 'btnInsertDataAtCursor', 'btnInsertImageAtCursor',
-    'btnInsertHtml', 'btnMenu', 'btnReadOnly', 'btnRevise', 'btnShowTools', 'btnWatermark',
+    'btnInsertHtml',   'btnInsertHtmlTr', 'btnMenu', 'btnReadOnly', 'btnRevise', 'btnShowTools', 'btnWatermark',
     'btnGetHtml', 'btnGetText', 'btnGetMetaData', 'btnExportPdf', 'btnCustomProperties',
     'btnRevisionHistory', 'btnMultiPartHeader', 'btnSetTablePerssion', 'btnSetTableRowData', 'btnInsMetaData',
     'btnFocusElement', 'btnGetSelectedElement', 'btnGetSelectedContent'
@@ -4361,7 +4398,7 @@ function checkAiToken(token) {
             }
         },
         error: function (error) {
-            // console.error('AI令牌验证请求失败:', error);        
+            // console.error('AI令牌验证请求失败:', error);
             valid = false;
         }
     });
