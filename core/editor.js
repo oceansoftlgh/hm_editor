@@ -1137,6 +1137,17 @@
 
 		insertTrHtmlToTbody: function( html, mode, range, doNotFocus ) {
 			this.fire( 'insertTrHtmlToTbody', { dataValue: html, mode: mode, range: range, doNotFocus: doNotFocus } );
+			// region 返回本次插入触发的分页 Promise
+			// core/editable.js 的 'insertTrHtmlToTbody' 事件监听器会在 fire 同步返回前,
+			// 往 this._pendingPagingSlots 推一个 slot (由 plugins/pagebreak/plugin.js#beginInsertPaging 创建).
+			// 取队尾 slot 的 promise 返回, 调用方 (例如 hmEditor/extensions/document/js/fn.insert.js 的
+			// insertTrHtmlToTbodyAtPosition) await 它, 就能真的等到本次触发的部分分页完成,
+			// 避免下一次插入的 range 构造在分页中间态 DOM 上.
+			var pendingPagingSlots = this._pendingPagingSlots || [];
+			return pendingPagingSlots.length > 0
+				? pendingPagingSlots[pendingPagingSlots.length - 1].promise
+				: Promise.resolve();
+			// endregion
 		},
 
 		/**

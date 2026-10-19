@@ -774,7 +774,7 @@ HMEditor.fn({
      * 2. insertHtml(htmlContent, posTag) - 在指定元素后插入HTML，光标定位到插入HTML之前
      */
     insertHtml: function (htmlContent, posTag) {
-        return this.documentModel.insertTrHtmlToTbody(htmlContent, posTag);
+        return this.documentModel.insertHtml(htmlContent, posTag);
     },
 
     /**

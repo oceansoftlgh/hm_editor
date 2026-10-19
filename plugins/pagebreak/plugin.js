@@ -1205,6 +1205,43 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             console.log('[自动分页] 合并页面已完成.');
             return splittersRemoved;
         },
+        // region 插入触发的分页 slot 协调 (供 core/editable.js#insertTrHtmlToTbody 使用)
+        // 问题背景: insertTrHtmlToTbody 同步做完 DOM 插入后, 立刻通过 setTimeout(0) 异步触发 performAutoPaging.
+        // 多次连续插入时, 下一次插入的 range 是基于当前 tbody DOM 构造的; 如果上一次触发的分页还在跑,
+        // 下一次插入的 range.startContainer / startOffset 可能指向分页中间态节点, 触发 range-startcontainer 告警
+        // 和 addRange() isn't in document, 后续 setTimeout(0) 内的 performAutoPaging 也会因 currentNode 取错而退化.
+        // 解决: 每次插入排队时同步建立一个 slot (Promise), 推到 editor._pendingPagingSlots; setTimeout(0) 内部
+        // 调 performAutoPaging 之后轮询 autoPaging 标志, 确认本次分页完成 (true -> false) 再 resolve.
+        // editor.insertTrHtmlToTbody 返回队尾 slot 的 promise, 调用方 await 即同步等待本次分页真正完成.
+        beginInsertPaging: function (editor) {
+            var slot = {
+                promise: null,
+                finished: false,
+                finish: null
+            };
+            slot.promise = new Promise(function (resolve) {
+                slot.finish = function () {
+                    if (slot.finished) return;
+                    slot.finished = true;
+                    var slots = editor._pendingPagingSlots || [];
+                    var idx = slots.indexOf(slot);
+                    if (idx >= 0) slots.splice(idx, 1);
+                    resolve();
+                };
+            });
+            editor._pendingPagingSlots = editor._pendingPagingSlots || [];
+            editor._pendingPagingSlots.push(slot);
+            return slot;
+        },
+
+        // 等待当前 editor 上所有 pending 的插入分页 slot 完成. 兜底用, 编辑器销毁时也调用.
+        drainInsertPaging: function (editor) {
+            var slots = (editor._pendingPagingSlots || []).slice();
+            if (slots.length === 0) return Promise.resolve();
+            return Promise.all(slots.map(function (s) { return s.promise; }));
+        },
+        // endregion
+
         // 自动分页函数
         performAutoPaging: function performAutoPaging(editor, event) {
             // return; // aaaaaaaaa
@@ -1392,6 +1429,13 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                 bookmarks = selection.createBookmarks(); // 当前光标
                             }
                         }
+
+                        if(!bookmarks)
+                            console.log("未获取到书签");
+                        else
+                            console.log("已获取到书签");
+
+
                         // 获取书签的路径
                         var bookmarkParents = (bookmarks && bookmarks.length > 0) ? bookmarks[0].startNode.getParents() : [];
                         // 如果书签路径不合法, 则删除此书签.
@@ -1406,10 +1450,14 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                                     bookmarks[_].startNode.remove();
                                     if (bookmarks[_].endNode) {
                                         bookmarks[_].endNode.remove();
+
+
                                     }
                                 }
                             }
                             bookmarks = null;
+
+                            console.log("书签路径不合法,删除此书签");
                         }
                         // endregion
 

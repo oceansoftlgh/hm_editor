@@ -331,13 +331,10 @@
 				// editor.fire('saveSnapshot', {name: 'insertTrHtmlToTbody'});
 
 				if (!range) {
-					// HTML insertion only considers the first range.
-					// Note: getRanges will be overwritten for tests since we want to test
-					// custom ranges and bypass native selections.
-					range = editor.getSelection().getRanges()[0];
+					console.log("editor insertTrHtmlToTbody range", "range is null");
 				}
 				console.log("editor insertTrHtmlToTbody mode", "unfiltered_html");
-				console.log("editor insertTrHtmlToTbody", data);
+				// console.log("editor insertTrHtmlToTbody", data);
 
 				var doc = range.document,
 					scratchTbody = doc.createElement('tbody');
@@ -350,41 +347,70 @@
 						rows.push(row);
 					row = next;
 				}
+				try {
 
-				var tbody = range.startContainer;
-				var startOffset = range.startOffset;
-				var nextSibling = tbody.getChild(startOffset);
+					var tbody = range.startContainer;
+					var startOffset = range.startOffset;
+					var nextSibling = tbody.getChild(startOffset);
 
-				var parentNode = tbody.$;
-				if (nextSibling) {
-					// Anchor present: place rows[0] just before the anchor,
-					// then chain the remaining rows after it.
-					parentNode.insertBefore(rows[0].$, nextSibling.$);
-					for (var i = 1; i < rows.length; i++) {
-						rows[i - 1].insertAfter(rows[i]);
+					var parentNode = tbody.$;
+					if (nextSibling) {
+						// Anchor present: place rows[0] just before the anchor,
+						// then chain the remaining rows after it.
+						parentNode.insertBefore(rows[0].$, nextSibling.$);
+						for (var i = 1; i < rows.length; i++) {
+							rows[i - 1].insertAfter(rows[i]);
+						}
+					} else {
+						// No anchor inside the tbody (empty or past the end): append.
+						for (var i = 0; i < rows.length; i++) {
+							parentNode.appendChild(rows[i].$);
+						}
 					}
-				} else {
-					// No anchor inside the tbody (empty or past the end): append.
-					for (var i = 0; i < rows.length; i++) {
-						parentNode.appendChild(rows[i].$);
-					}
+					range.moveToPosition(rows[rows.length - 1], CKEDITOR.POSITION_AFTER_END);
+
+					// Make the final range selection.
+					range.select();
+				} catch (err) {
+					console.error('[insertTrHtmlToTbody] 添加行数据失败', err);
 				}
-				range.moveToPosition(rows[rows.length - 1], CKEDITOR.POSITION_AFTER_END);
-
-				// Make the final range selection.
-				range.select();
-
 				// afterInsert(this);
 
 				// this.editor.fire('afterInsertHtml', {});
 
-				// 部分分页: 复用 plugins/pagebreak/plugin.js performAutoPaging 的 'type' 优化分支,
+				// region 部分分页: 复用 plugins/pagebreak/plugin.js performAutoPaging 的 'type' 优化分支,
 				// 仅从当前光标所在逻辑页之后开始重分, 避免每次 insertTrHtmlToTbody 都走全量分页.
 				// currentNode 在 performAutoPaging 内部通过 editor.elementPath() 实时取,
 				// 因此 setTimeout 让光标先稳定在插入行末尾即可正确取得 logicPageIndex.
+				//
+				// 同步协调: 同步创建 slot, 在 setTimeout(0) 内部调 performAutoPaging 之后,
+				// 轮询 pagebreakCmd.autoPaging 标志位 (performAutoPaging 入口设 true, inner setTimeout
+				// 跑完分页 finally 置 false). true -> false 翻转后调 slot.finish(), 让
+				// editor.insertTrHtmlToTbody 返回的 Promise 真的等到了本次触发的分页完成.
+				// 这样 fn.insert.js#insertTrHtmlToTbodyAtPosition 调用方 await 之后, 下一次插入
+				// 不会在分页中间态 DOM 上构造 range, 避免 range-startcontainer / addRange isn't in document.
 				var pagebreakCmd = CKEDITOR.plugins.pagebreakCmd;
 				if (pagebreakCmd && editor.HMConfig.realtimePageBreak) {
+					var slot = pagebreakCmd.beginInsertPaging(editor);
+					var PAGING_WAIT_TIMEOUT_MS = 30000;
+					var PAGING_POLL_MS = 10;
+
 					setTimeout(function () {
+						var pollId = null;
+						var timeoutId = null;
+
+						function finishSlot() {
+							if (pollId !== null) { clearInterval(pollId); pollId = null; }
+							if (timeoutId !== null) { clearTimeout(timeoutId); timeoutId = null; }
+							slot.finish();
+						}
+
+						// 兜底: 万一 performAutoPaging 卡在某个内部 setTimeout 上永远不翻 autoPaging, 强制放行
+						timeoutId = setTimeout(function () {
+							console.warn('[insertTrHtmlToTbody] 等待本次分页超时 (' + PAGING_WAIT_TIMEOUT_MS + 'ms), 强制放行');
+							finishSlot();
+						}, PAGING_WAIT_TIMEOUT_MS);
+
 						try {
 							// data.name 仅用于 [自动分页 - 事件溯源] 的可读性, 不参与优化分支判定.
 							pagebreakCmd.performAutoPaging(editor, {
@@ -393,11 +419,24 @@
 							});
 						} catch (err) {
 							console.error('[insertTrHtmlToTbody] 部分分页失败', err);
+							finishSlot();
+							return;
 						}
-						// 延迟到 30ms 让 fn.insert.js 的 setTimeout(10) 先把 selection 复位到 ckElement 之后.
-						// 否则 selection 还停留在分页循环脱锚后的状态, 第五次左右 nextTime getRanges() 永远返回空.
-					}, 30);
+
+						// 入口防重入 (performAutoPaging 开头 if (thisCmd.autoPaging) return) 时不会进入 inner,
+						// autoPaging 保持前一次的 true, 仍会随着前一次 finally 翻回 false, 同样视为分页完成.
+						var lastAutoPagingValue = !!pagebreakCmd.autoPaging;
+						pollId = setInterval(function () {
+							var current = !!pagebreakCmd.autoPaging;
+							if (current === false && lastAutoPagingValue === true) {
+								finishSlot();
+								return;
+							}
+							lastAutoPagingValue = current;
+						}, PAGING_POLL_MS);
+					}, 0);
 				}
+				// endregion
 			},
 
 			/**
