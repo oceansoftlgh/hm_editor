@@ -1360,7 +1360,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                     var pagingLayer = null;
                     var pagingLayerShown = false;
                     var pagingStartTime = Date.now();
-                    var PAGING_LAYER_THRESHOLD_MS = 200;
+                    var PAGING_LAYER_THRESHOLD_MS = 3000; //三秒以上分页自动显示分页等待
                     var tabIndex_1, page, newPage, i, _, pageSplitMarks,
                         prevPage, nextPage, prevPageContent, nextPageContent;
                     try {
@@ -1762,7 +1762,7 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
                             if (!pagingLayerShown && (Date.now() - pagingStartTime) > PAGING_LAYER_THRESHOLD_MS) {
                                 pagingLayerShown = true;
                                 console.debug('创建分页遮罩层');
-                                pagingLayer = addLayer('分页');
+                                pagingLayer = addLayer('计算分页');
 
 
                                 // A2:添加分页遮罩层后让出主线程, 让浏览器 paint 遮罩和部分分页结果
