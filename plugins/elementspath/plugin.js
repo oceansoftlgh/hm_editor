@@ -124,6 +124,8 @@
 				ev = new CKEDITOR.dom.event( ev );
 
 				var rtl = editor.lang.dir == 'rtl';
+				console.log("键盘事件监听",ev.getKeystroke());
+
 				switch ( ev.getKeystroke() ) {
 					case rtl ? 39 : 37: // LEFT-ARROW
 					case 9: // TAB

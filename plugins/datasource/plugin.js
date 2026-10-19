@@ -3294,6 +3294,221 @@ CKEDITOR.plugins.add('datasource', {
                     return /^[0-9]+.?[0-9]*$/.test(val);
                 }
 
+                // 左右方向键在 list+col 表格行内切换数据元
+                if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
+                    // 仅在无修饰键的裸方向键时生效，避免干扰 Ctrl/Shift/Meta/Alt 的浏览器默认行为
+                    if (!evt.data.$.ctrlKey && !evt.data.$.metaKey && !evt.data.$.altKey && !evt.data.$.shiftKey) {
+                        var _arrowDirection = (keyCode === 'ArrowRight') ? 'right' : 'left';
+                        if (trySwitchDataSourceInTableRow(editor, range0, _arrowDirection)) {
+                            evt.stop();
+                            evt.data.preventDefault();
+                        }
+                    }
+                }
+
+                function trySwitchDataSourceInTableRow(editor, range0, direction) {
+                    if (!range0 || !range0.collapsed) return false;
+
+                    // 表格假选区（多格一起选中）状态下，方向键的预期行为是跳到首/末格边界，
+                    // 由 plugins/tableselection 自己处理；这里不插手，避免交叠处理导致整个 cell 被高亮。
+                    var _sel = editor.getSelection();
+                    if (_sel && _sel.isFake) return false;
+
+                    // 1) 向上找 .new-textbox 和（可选的）.new-textbox-content
+                    var sc = range0.startContainer;
+                    var node = (sc.type !== CKEDITOR.NODE_ELEMENT) ? sc.getParent() : sc;
+                    var outerNewTextbox = null;
+                    while (node) {
+                        if (node.type === CKEDITOR.NODE_ELEMENT && node.hasClass && node.hasClass('new-textbox')) {
+                            outerNewTextbox = node;
+                            break;
+                        }
+                        var _p = node.getParent();
+                        if (!_p || _p.$ === node.$) break;
+                        node = _p;
+                    }
+                    if (!outerNewTextbox) return false;
+
+                    var innerContainer = null;
+                    node = (sc.type !== CKEDITOR.NODE_ELEMENT) ? sc.getParent() : sc;
+                    while (node) {
+                        if (node.type === CKEDITOR.NODE_ELEMENT && node.hasClass && node.hasClass('new-textbox-content')) {
+                            innerContainer = node;
+                            break;
+                        }
+                        if (node.$ === outerNewTextbox.$) break;
+                        var _p2 = node.getParent();
+                        if (!_p2 || _p2.$ === node.$) break;
+                        node = _p2;
+                    }
+                    if (!innerContainer) innerContainer = outerNewTextbox;
+
+                    // 2) 找 td / tr / table
+                    var tdEl = outerNewTextbox.$;
+                    while (tdEl && tdEl.tagName !== 'TD' && tdEl.tagName !== 'TH') tdEl = tdEl.parentElement;
+                    if (!tdEl) return false;
+                    var trEl = tdEl.parentElement;
+                    while (trEl && trEl.tagName !== 'TR') trEl = trEl.parentElement;
+                    if (!trEl) return false;
+                    var tableEl = trEl.parentElement;
+                    while (tableEl && tableEl.tagName !== 'TABLE') tableEl = tableEl.parentElement;
+                    if (!tableEl) return false;
+                    if (tableEl.getAttribute('data-hm-table-type') !== 'list') return false;
+                    if (tableEl.getAttribute('evaluate-type') !== 'col') return false;
+
+                    // 3) 边界判断：offset 0（左） 或 offset === 文本长度（右）
+                    var startOff = range0.startOffset;
+                    var atBoundary = false;
+                    if (sc.type !== CKEDITOR.NODE_TEXT) {
+                        if (sc.$ !== innerContainer.$) return false;
+                        if (direction === 'left') {
+                            atBoundary = (startOff === 0);
+                        } else {
+                            var nText = 0, _ch = innerContainer.getFirst();
+                            while (_ch) { if (_ch.type === CKEDITOR.NODE_TEXT) nText++; _ch = _ch.getNext(); }
+                            if (startOff >= nText) {
+                                atBoundary = true;
+                            } else if (innerContainer.getAttribute('_placeholdertext') === 'true' && startOff === 1) {
+                                // 占位符模式下，光标在 inner 元素本身上 offset 1 也认为是右边界
+                                // （对应首节点零宽后的位置）
+                                atBoundary = true;
+                            }
+                        }
+                    } else {
+                        if (direction === 'left') {
+                            var ft = null, _ch = innerContainer.getFirst();
+                            while (_ch) { if (_ch.type === CKEDITOR.NODE_TEXT) { ft = _ch; break; } _ch = _ch.getNext(); }
+                            if (ft && sc.$ === ft.$ && startOff === 0) {
+                                atBoundary = true;
+                            } else if (innerContainer.getAttribute('_placeholdertext') === 'true' && ft && sc.$ === ft.$ && startOff === 1) {
+                                // 占位符模式下，光标被钉在第一个文本节点 offset 1（零宽后）；
+                                // 按 ← 也应该一次就跳到上一个数据元，不再需要“先跳 offset 0 再跳”两下
+                                atBoundary = true;
+                            }
+                        } else {
+                            var lt = null, _ch = innerContainer.getLast();
+                            while (_ch) { if (_ch.type === CKEDITOR.NODE_TEXT) { lt = _ch; break; } _ch = _ch.getPrevious(); }
+                            if (lt && sc.$ === lt.$ && startOff >= lt.getLength() - 1) {
+                                // 在最后一个文本节点的“末尾或倒数第二位”，都视为右边界（一次 → 就能跳下一个数据元）
+                                atBoundary = true;
+                            } else if (innerContainer.getAttribute('_placeholdertext') === 'true') {
+                                // 占位符模式下，moveToEndOfPlaceholder 会把光标钉在第一个文本节点的 offset 1
+                                // （即零宽字符之后）。如果 inner 有多个文本节点（零宽 + 占位文本分开），
+                                // 上面 last-text-node 分支不会走到（sc.$ 不在最后节点），需要补这一路
+                                var pfFt = null, _pfCh = innerContainer.getFirst();
+                                while (_pfCh) { if (_pfCh.type === CKEDITOR.NODE_TEXT) { pfFt = _pfCh; break; } _pfCh = _pfCh.getNext(); }
+                                if (pfFt && sc.$ === pfFt.$ && startOff === 1) {
+                                    atBoundary = true;
+                                }
+                            }
+                        }
+                    }
+                    if (!atBoundary) return false;
+
+                    // 4) 找目标：优先同行横向；同行找不到时纵向跳到上一行末尾/下一行开头
+                    var _tds = trEl.children;
+                    var _currentIdx = -1;
+                    for (var i = 0; i < _tds.length; i++) {
+                        if (_tds[i] === tdEl) { _currentIdx = i; break; }
+                    }
+                    if (_currentIdx < 0) return false;
+                    var _step = (direction === 'right') ? 1 : -1;
+                    var targetNewTextbox = null;
+                    var cursorAnchor = 'start';   // 'start' | 'end'
+                    var idx = _currentIdx + _step;
+                    while (idx >= 0 && idx < _tds.length) {
+                        var _cell = _tds[idx];
+                        var _cand = _cell.querySelectorAll('.new-textbox');
+                        for (var j = 0; j < _cand.length; j++) {
+                            var _c = _cand[j];
+                            if (_c.getAttribute('data-hm-node') === 'cellbox') continue;
+                            var _rect = _c.getBoundingClientRect();
+                            if (_rect.width > 0 && _rect.height > 0) { targetNewTextbox = _c; break; }
+                        }
+                        if (targetNewTextbox) break;
+                        idx += _step;
+                    }
+                    if (!targetNewTextbox) {
+                        // 同行找不到，上下行纵向包裹
+                        var _tbody = trEl.parentNode;
+                        while (_tbody && _tbody.tagName !== 'TBODY' && _tbody.tagName !== 'TABLE') {
+                            _tbody = _tbody.parentNode;
+                        }
+                        if (_tbody) {
+                            var _rows = _tbody.children;
+                            var _currentRowIdx = -1;
+                            for (var ri = 0; ri < _rows.length; ri++) {
+                                if (_rows[ri] === trEl) { _currentRowIdx = ri; break; }
+                            }
+                            if (_currentRowIdx >= 0) {
+                                var _targetRowIdx = (direction === 'right') ? (_currentRowIdx + 1) : (_currentRowIdx - 1);
+                                if (_targetRowIdx >= 0 && _targetRowIdx < _rows.length) {
+                                    var _targetRow = _rows[_targetRowIdx];
+                                    var _targetTds = _targetRow.children;
+                                    // 向右包→下一行：从第一个 td 往后找第一个可见 .new-textbox
+                                    // 向左包→上一行：从最后一个 td 往前找第一个可见 .new-textbox
+                                    var _jStart = (direction === 'right') ? 0 : (_targetTds.length - 1);
+                                    var _jEnd = (direction === 'right') ? _targetTds.length : -1;
+                                    var _jStep = (direction === 'right') ? 1 : -1;
+                                    for (var _j = _jStart; _j !== _jEnd; _j += _jStep) {
+                                        var _targetCell = _targetTds[_j];
+                                        var _targetCand = _targetCell.querySelectorAll('.new-textbox');
+                                        for (var k = 0; k < _targetCand.length; k++) {
+                                            var _tc = _targetCand[k];
+                                            if (_tc.getAttribute('data-hm-node') === 'cellbox') continue;
+                                            var _tRect = _tc.getBoundingClientRect();
+                                            if (_tRect.width > 0 && _tRect.height > 0) {
+                                                targetNewTextbox = _tc;
+                                                // 纵向包：向右下一行 → 起点；向左上一行 → 终点
+                                                cursorAnchor = (direction === 'right') ? 'start' : 'end';
+                                                break;
+                                            }
+                                        }
+                                        if (targetNewTextbox) break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (!targetNewTextbox) return false; // 行首/行尾、同行与上下行都无目标，保持原状
+
+                    // 5) 把光标落到目标数据元的第一个可编辑文本节点
+                    var targetEditable = targetNewTextbox.querySelector('.new-textbox-content') || targetNewTextbox;
+                    var newRange = editor.createRange();
+                    var firstCkText = null;
+                    var _tn = targetEditable.firstChild;
+                    while (_tn) {
+                        if (_tn.nodeType === 3) {
+                            firstCkText = new CKEDITOR.dom.text(_tn);
+                            break;
+                        }
+                        _tn = _tn.nextSibling;
+                    }
+                    if (firstCkText) {
+                        var _data = firstCkText.$.data || '';
+                        var _o;
+                        if (cursorAnchor === 'end') {
+                            // 上一行末尾：放到文本末尾
+                            _o = _data.length;
+                        } else {
+                            // 起点（含同行横向、下一行起点）：零宽后或 0
+                            _o = (_data.charAt(0) === '\u200B') ? 1 : 0;
+                        }
+                        // 显式 setStart+setEnd 到同一点，避免 setStart 后 collapse 之间 selectionChange 拿到不一致 range
+                        newRange.setStart(firstCkText, _o);
+                        newRange.setEnd(firstCkText, _o);
+                        newRange.collapse(true);
+                    } else {
+                        // 找不到文本节点，退到原生 DOM 包装后再设置，保证不会踩到 compareDocumentPosition 报错
+                        var _targetEditableCk = new CKEDITOR.dom.element(targetEditable);
+                        newRange.setStart(_targetEditableCk, 0);
+                        newRange.setEnd(_targetEditableCk, 0);
+                        newRange.collapse(true);
+                    }
+                    editor.getSelection().selectRanges([newRange]);
+                    return true;
+                }
+
             };
 
             editable.attachListener(editable, 'contextmenu', function (evt) {
