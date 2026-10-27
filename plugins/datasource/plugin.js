@@ -54,7 +54,7 @@ CKEDITOR.plugins.add('datasource', {
             var inputWidth = '90px';
             if(timeOption == 'datetime_han' || timeOption == 'fullDateTime' || timeOption == 'datetime'){
                 inputWidth = '140px';
-            }else if(timeOption == 'time' || timeOption == 'fullTime'){
+            }else if(timeOption == 'time' || timeOption == 'fullTime' || timeOption == 'time_han' || timeOption == 'fullTime_han'){
                 inputWidth = '74px';
                 timeFlag = true;
             }
@@ -202,6 +202,40 @@ CKEDITOR.plugins.add('datasource', {
                         onSelectTime:onSelectTime
                     });
                     break;
+                case 'time_han':
+                    $interactTimebox.attr('placeholder', '__时__分');
+                    var _hanTimeVal = hanTimeToNum(txt);
+                    currentDate = _hanTimeVal ? new Date(todayWithTime(_hanTimeVal)) : currentDate;
+                    $interactTimebox.datetimepicker({
+                        value: currentDate,
+                        datepicker: false,
+                        format: 'H:i',
+                        step: 5,
+                        inline: inline,
+                        onGenerate: function (ct) {
+                            $interactTimebox.css('display', 'block');
+                        },
+                        onSelectDate:onSelectDate,
+                        onSelectTime:onSelectTime
+                    });
+                    break;
+                case 'fullTime_han':
+                    $interactTimebox.attr('placeholder', '__时__分__秒');
+                    var _hanFullVal = hanTimeToNum(txt);
+                    currentDate = _hanFullVal ? new Date(todayWithTime(_hanFullVal)) : currentDate;
+                    $interactTimebox.datetimepicker({
+                        value: currentDate,
+                        datepicker: false,
+                        format: 'H:i:s',
+                        step: 5,
+                        inline: inline,
+                        onGenerate: function (ct) {
+                            $interactTimebox.css('display', 'block');
+                        },
+                        onSelectDate:onSelectDate,
+                        onSelectTime:onSelectTime
+                    });
+                    break;
                 case 'year_month':
                         $interactTimebox.attr('placeholder', '__-__');
                         currentDate = txt ? new Date(txt) : currentDate;
@@ -259,6 +293,12 @@ CKEDITOR.plugins.add('datasource', {
                     case 'fullTime':
                         curTimeStr = wrapperUtils.formatDateToStr('hh:mm:ss', new Date());
                         break;
+                    case 'time_han':
+                        curTimeStr = wrapperUtils.formatDateToStr('hh:mm', new Date());
+                        break;
+                    case 'fullTime_han':
+                        curTimeStr = wrapperUtils.formatDateToStr('hh:mm:ss', new Date());
+                        break;
                     case 'year_month':
                         curTimeStr = wrapperUtils.formatDateToStr('yyyy-MM', new Date());
                         break;
@@ -283,6 +323,10 @@ CKEDITOR.plugins.add('datasource', {
                         val = val.replace('-', '年').replace('-', '月') + '日';
                     } else if (timeOption == 'datetime_han' && val.indexOf("-")>=0) {
                         val = val.replace('-', '年').replace('-', '月').replace(' ', '日').replace(':', '时') + '分';
+                    } else if (timeOption == 'time_han' && val.indexOf(":")>=0) {
+                        val = numToHanTime(val, false);
+                    } else if (timeOption == 'fullTime_han' && val.indexOf(":")>=0) {
+                        val = numToHanTime(val, true);
                     }
                     newValue = val;
                 }
@@ -4555,12 +4599,56 @@ function doTimeFormat(type, data) {
 
     return data;
 }
+/**
+ * 以当天日期拼接时分，输出可被 Date 解析的 “yyyy-MM-dd hh:mm(:ss)”
+ * @param {String} timeStr 数字时分文本（hh:mm / hh:mm:ss）
+ * @return {String} 可解析的日期时间文本
+ */
+function todayWithTime(timeStr) {
+    var now = new Date();
+    var day = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    return day + ' ' + timeStr;
+}
+/**
+ * 中文时分文本（hh时mm分 / hh时mm分ss秒）转数字时分（hh:mm / hh:mm:ss）
+ * @param {String} str 中文时分文本
+ * @return {String} 数字时分文本，解析失败返回空串
+ */
+function hanTimeToNum(str) {
+    var m = String(str == null ? '' : str).match(/^\s*(\d{1,2})\s*时\s*(\d{1,2})\s*分(?:\s*(\d{1,2})\s*秒)?\s*$/);
+    if (!m) {
+        return '';
+    }
+    return m[1] + ':' + m[2] + (m[3] ? ':' + m[3] : '');
+}
+/**
+ * 数字时分文本（hh:mm / hh:mm:ss）转中文时分文本（hh时mm分 / hh时mm分ss秒）
+ * @param {String} str 数字时分文本
+ * @param {Boolean} withSecond 是否带秒
+ * @return {String} 中文时分文本，解析失败返回空串
+ */
+function numToHanTime(str, withSecond) {
+    var m = String(str == null ? '' : str).match(/^\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?\s*$/);
+    if (!m) {
+        return '';
+    }
+    var h = m[1].length < 2 ? '0' + m[1] : m[1];
+    var mi = m[2].length < 2 ? '0' + m[2] : m[2];
+    var s = m[3] ? (m[3].length < 2 ? '0' + m[3] : m[3]) : '00';
+    return h + '时' + mi + '分' + (withSecond ? s + '秒' : '');
+}
 function formatStringDate(date, _timeoption) {
     if(!date){
         return date;
     }
     if(typeof(date) == 'string' && date.indexOf('年') > -1){
         date = date.replace('年', '-').replace('月', '-').replace('日', ' ').replace('时', ':').replace('分', '');
+    } else if(typeof(date) == 'string' && date.indexOf('时') > -1){
+        // 中文时分文本（hh时mm分 / hh时mm分ss秒）无日期部分，补当天日期后再解析
+        var _numTime = hanTimeToNum(date);
+        if(_numTime){
+            date = todayWithTime(_numTime);
+        }
     }
 
     if (!date || !checkDate(date)) {
@@ -4642,6 +4730,27 @@ function formatStringDate(date, _timeoption) {
                 second = '0' + second;
             }
             resultDate = hour + ':' + minute + ':' + second;
+            break;
+        case 'time_han':
+            if (hour.length < 2) {
+                hour = '0' + hour;
+            }
+            if (minute.length < 2) {
+                minute = '0' + minute;
+            }
+            resultDate = hour + '时' + minute + '分';
+            break;
+        case 'fullTime_han':
+            if (hour.length < 2) {
+                hour = '0' + hour;
+            }
+            if (minute.length < 2) {
+                minute = '0' + minute;
+            }
+            if (second.length < 2) {
+                second = '0' + second;
+            }
+            resultDate = hour + '时' + minute + '分' + second + '秒';
             break;
         case 'year_month':
             resultDate = spliceTime([year, month], "-");
@@ -5010,6 +5119,19 @@ function doCheckText(ele,val,options){
                 if(dateMax){
                     var stArr = dateMax.split(/T/g);
                     trueMax = getStrByIndex(stArr,1,'23:59');
+                }
+            }else if(format == 'time_han' || format == 'fullTime_han'){
+                // hh时mm分 / hh时mm分ss秒
+                var _withSecond = (format == 'fullTime_han');
+                trueFormat = _withSecond ? 'hh时mm分ss秒' : 'hh时mm分';
+                valDateStr = '2023-01-01 ' + (hanTimeToNum(val) || '00:00');
+                if(dateMin){
+                    var stArr = dateMin.split(/T/g);
+                    trueMin = numToHanTime(getStrByIndex(stArr,1,'00:00'), _withSecond);
+                }
+                if(dateMax){
+                    var stArr = dateMax.split(/T/g);
+                    trueMax = numToHanTime(getStrByIndex(stArr,1,'23:59:59'), _withSecond);
                 }
             }else if(format == 'fullTime'){
                 // hh:mm:ss

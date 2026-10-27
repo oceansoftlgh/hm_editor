@@ -783,7 +783,9 @@ function config() {
 function initDateSel(type) {
     var timebox = '<option value="date">yyyy-MM-dd</option>' +
         '<option value="time">hh:mm</option>' +
+        '<option value="time_han">hh时mm分</option>' +
         '<option value="fullTime">hh:mm:ss</option>' +
+        '<option value="fullTime_han">hh时mm分ss秒</option>' +
         '<option value="month_day">MM-dd</option>' +
         '<option value="year_month">yyyy-MM</option>' +
         '<option value="datetime">yyyy-MM-dd hh:mm</option>' +

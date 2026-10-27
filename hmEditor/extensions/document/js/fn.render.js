@@ -1285,6 +1285,14 @@ commonHM.component['documentModel'].fn({
         }
         if (typeof (date) == 'string' && date.indexOf('年') > -1) {
             date = date.replace('年', '-').replace('月', '-').replace('日', ' ').replace('时', ':').replace('分', '');
+        } else if (typeof (date) == 'string' && date.indexOf('时') > -1) {
+            // 中文时分文本（hh时mm分 / hh时mm分ss秒）无日期部分，补当天日期后再解析
+            var _numTime = this.hanTimeToNum(date);
+            if (_numTime) {
+                var _now = new Date();
+                var _day = _now.getFullYear() + '-' + ('0' + (_now.getMonth() + 1)).slice(-2) + '-' + ('0' + _now.getDate()).slice(-2);
+                date = _day + ' ' + _numTime;
+            }
         }
 
         if (!date || !this.checkDate(date)) {
@@ -1367,11 +1375,44 @@ commonHM.component['documentModel'].fn({
                 }
                 resultDate = hour + ':' + minute + ':' + second;
                 break;
+            case 'time_han':
+                if (hour.length < 2) {
+                    hour = '0' + hour;
+                }
+                if (minute.length < 2) {
+                    minute = '0' + minute;
+                }
+                resultDate = hour + '时' + minute + '分';
+                break;
+            case 'fullTime_han':
+                if (hour.length < 2) {
+                    hour = '0' + hour;
+                }
+                if (minute.length < 2) {
+                    minute = '0' + minute;
+                }
+                if (second.length < 2) {
+                    second = '0' + second;
+                }
+                resultDate = hour + '时' + minute + '分' + second + '秒';
+                break;
             case 'year_month':
                 resultDate = this.spliceTime([year, month], "-");
                 break;
         }
         return resultDate ? resultDate : "";
+    },
+    /**
+     * 中文时分文本（hh时mm分 / hh时mm分ss秒）转数字时分（hh:mm / hh:mm:ss）
+     * @param {String} str 中文时分文本
+     * @return {String} 数字时分文本，解析失败返回空串
+     */
+    hanTimeToNum: function (str) {
+        var m = String(str == null ? '' : str).match(/^\s*(\d{1,2})\s*时\s*(\d{1,2})\s*分(?:\s*(\d{1,2})\s*秒)?\s*$/);
+        if (!m) {
+            return '';
+        }
+        return m[1] + ':' + m[2] + (m[3] ? ':' + m[3] : '');
     },
     spliceTime: function (date, sperator) {
         for (var index = 0; index < date.length; index++) {
