@@ -564,6 +564,8 @@ commonHM.component['documentModel'].fn({
                 console.error('onDocumentLoad 执行失败:', error);
             }
         }
+        // 通知宿主页面通过 onDocumentLoad 订阅的回调
+        _t._fireEditorEvent(_t._editorEventName('DOCUMENT_LOAD'), null, null);
     },
 
     /**
@@ -1236,11 +1238,13 @@ commonHM.component['documentModel'].fn({
         }
 
         // 数据绑定完成后，调用元素变化回调
+        var changeElement = datasourceNode.length > 0 ? datasourceNode[0] : datasourceNode;
+        // 通知宿主页面通过 onElementChange 订阅的回调
+        _t._fireEditorEvent(_t._editorEventName('ELEMENT_CHANGE'), changeElement, null);
         if (typeof window.onElementChange === 'function') {
             try {
                 // 将 jQuery 对象转换为原生 DOM 元素
-                var element = datasourceNode.length > 0 ? datasourceNode[0] : datasourceNode;
-                window.onElementChange(element);
+                window.onElementChange(changeElement);
             } catch (error) {
                 console.error('onElementChange 执行失败:', error);
             }
@@ -1679,15 +1683,17 @@ commonHM.component['documentModel'].fn({
             $(this).on('click', function () {
                 console.log('******单选事件触发*******');
                 _handleCascade(this);
+                // 找到对应的数据元素节点
+                var $datasourceNode = $(this).closest('[data-hm-node="radiobox"]');
+                if ($datasourceNode.length === 0) {
+                    $datasourceNode = $(this).closest('[data-hm-code], [data-hm-name]');
+                }
+                var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
+                // 通知宿主页面通过 onElementChange 订阅的回调
+                _t._fireEditorEvent(_t._editorEventName('ELEMENT_CHANGE'), element, null);
                 // 调用元素变化回调
                 if (typeof window.onElementChange === 'function') {
                     try {
-                        // 找到对应的数据元素节点
-                        var $datasourceNode = $(this).closest('[data-hm-node="radiobox"]');
-                        if ($datasourceNode.length === 0) {
-                            $datasourceNode = $(this).closest('[data-hm-code], [data-hm-name]');
-                        }
-                        var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
                         window.onElementChange(element);
                     } catch (error) {
                         console.error('onElementChange 执行失败:', error);
@@ -1698,15 +1704,17 @@ commonHM.component['documentModel'].fn({
         $body.find("[data-hm-node=checkbox]").each(function () {
             $(this).on('click', function () {
                 _handleCascade(this);
+                // 找到对应的数据元素节点
+                var $datasourceNode = $(this).closest('[data-hm-node="checkbox"]');
+                if ($datasourceNode.length === 0) {
+                    $datasourceNode = $(this).closest('[data-hm-code], [data-hm-name]');
+                }
+                var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
+                // 通知宿主页面通过 onElementChange 订阅的回调
+                _t._fireEditorEvent(_t._editorEventName('ELEMENT_CHANGE'), element, null);
                 // 调用元素变化回调
                 if (typeof window.onElementChange === 'function') {
                     try {
-                        // 找到对应的数据元素节点
-                        var $datasourceNode = $(this).closest('[data-hm-node="checkbox"]');
-                        if ($datasourceNode.length === 0) {
-                            $datasourceNode = $(this).closest('[data-hm-code], [data-hm-name]');
-                        }
-                        var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
                         window.onElementChange(element);
                     } catch (error) {
                         console.error('onElementChange 执行失败:', error);
@@ -1780,10 +1788,87 @@ commonHM.component['documentModel'].fn({
     },
 
     /**
+     * 获取编辑器事件名称（定义在 base 组件 fn.openApi.js 的 HMEditor.EVENTS 中）
+     * @param {String} key 事件键名，如 ELEMENT_CLICK / ELEMENT_DBL_CLICK / ELEMENT_CHANGE / DOCUMENT_LOAD
+     * @returns {String} 事件名称；base 组件未加载时返回空字符串
+     */
+    _editorEventName: function (key) {
+        try {
+            if (typeof HMEditor !== 'undefined' && HMEditor.EVENTS) {
+                return HMEditor.EVENTS[key] || '';
+            }
+        } catch (e) { }
+        return '';
+    },
+
+    /**
+     * 构造元素事件详情
+     * @param {String} eventName 事件名称
+     * @param {HTMLElement} element 被操作的 DOM 元素（可为空）
+     * @param {Object} [evt] 原始事件对象（可为空）
+     * @returns {Object} 事件详情对象
+     */
+    _buildElementEventDetail: function (eventName, element, evt) {
+        var detail = {
+            type: eventName,
+            element: element || null,
+            $element: element ? $(element) : null,
+            id: '',
+            code: '',
+            name: '',
+            nodeType: '',
+            textType: '',
+            docCode: '',
+            text: '',
+            event: evt || null
+        };
+        if (!element || !element.getAttribute) {
+            return detail;
+        }
+        detail.id = element.getAttribute('data-hm-id') || '';
+        detail.code = element.getAttribute('data-hm-code') || '';
+        detail.name = element.getAttribute('data-hm-name') || '';
+        detail.nodeType = element.getAttribute('data-hm-node') || '';
+        detail.textType = element.getAttribute('_texttype') || '';
+        detail.text = element.textContent || '';
+        var $widget = detail.$element.closest('[data-hm-widgetid]');
+        if ($widget.length) {
+            detail.docCode = ($widget.attr('data-hm-widgetid') || '').trim();
+        }
+        return detail;
+    },
+
+    /**
+     * 派发编辑器事件，通知宿主页面通过 on / onElementClick 等接口订阅的回调
+     * @param {String} eventName 事件名称
+     * @param {HTMLElement} element 被操作的 DOM 元素（可为空）
+     * @param {Object} [evt] 原始事件对象（可为空）
+     * @returns {Boolean} 是否有订阅者被触发
+     */
+    _fireEditorEvent: function (eventName, element, evt) {
+        var _t = this;
+        if (!eventName) {
+            return false;
+        }
+        try {
+            // documentModel 的 $parent 即 HMEditor 实例（见 base 组件 initComponent）
+            var editorInstance = _t.$parent || window.hmEditor;
+            if (!editorInstance || typeof editorInstance.fireEditorEvent !== 'function') {
+                return false;
+            }
+            return editorInstance.fireEditorEvent(eventName, _t._buildElementEventDetail(eventName, element, evt));
+        } catch (error) {
+            console.error('派发编辑器事件失败:', error);
+            return false;
+        }
+    },
+
+    /**
      * 为 contenteditable 元素绑定自定义事件监听（onElementChange / onElementClick / onElementDbclick）
      * @param {jQuery} $body 编辑器 body 元素
      */
     _initContentEditableElementEvents: function ($body) {
+        var _t = this;
         var editableSelector = '[data-hm-node="newtextbox"] [contenteditable="true"], [data-hm-code][contenteditable="true"], [data-hm-name][contenteditable="true"]';
         // 用于存储每个元素的 click 延迟定时器，避免双击时触发单击事件
         var clickTimerMap = {};
@@ -1791,15 +1876,17 @@ commonHM.component['documentModel'].fn({
         // 监听可编辑内容的变化（适用于 contenteditable 元素）
         // input：用户编辑内容时触发，通知外部 onElementChange（使用 input 而非 change，以便实时捕获 contenteditable 变更）
         $body.on('input', editableSelector, function () {
+            // 获取当前触发 input 事件的元素（通常是最里层的可编辑内容）
+            var $element = $(this);
+            // 向上查找最近的 data-hm-code、data-hm-name 或 data-hm-node 容器节点
+            var $datasourceNode = $element.closest('[data-hm-code], [data-hm-name], [data-hm-node]');
+            // 如果找到了容器节点，则将该节点作为回调参数，否则用当前元素
+            var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
+            // 通知宿主页面通过 onElementChange 订阅的回调
+            _t._fireEditorEvent(_t._editorEventName('ELEMENT_CHANGE'), element, null);
             // 检查全局 window 对象上是否存在 onElementChange 回调函数（用于处理内容变更）
             if (typeof window.onElementChange === 'function') {
                 try {
-                    // 获取当前触发 input 事件的元素（通常是最里层的可编辑内容）
-                    var $element = $(this);
-                    // 向上查找最近的 data-hm-code、data-hm-name 或 data-hm-node 容器节点
-                    var $datasourceNode = $element.closest('[data-hm-code], [data-hm-name], [data-hm-node]');
-                    // 如果找到了容器节点，则将该节点作为回调参数，否则用当前元素
-                    var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
                     // 调用全局变更回调，通知外部该元素内容发生变化
                     window.onElementChange(element);
                 } catch (error) {
@@ -1826,6 +1913,8 @@ commonHM.component['documentModel'].fn({
                 delete clickTimerMap[elementKey];
             }
 
+            // 通知宿主页面通过 onElementDblClick 订阅的回调
+            _t._fireEditorEvent(_t._editorEventName('ELEMENT_DBL_CLICK'), element, null);
             // 如果全局 window 对象中声明了 onElementDbclick 方法，则触发双击回调
             if (typeof window.onElementDbclick === 'function') {
                 try {
@@ -1839,33 +1928,35 @@ commonHM.component['documentModel'].fn({
 
         // click：单击时延迟 300ms 再触发 onElementClick；若在此时间内发生双击，则由 dblclick 清除定时器，只触发双击回调
         $body.on('click', editableSelector, function () {
-            // 判断全局 window 对象中是否声明了 onElementClick 方法（用于处理单击回调）
-            if (typeof window.onElementClick === 'function') {
-                try {
-                    // 获取当前被点击的内容元素
-                    var $element = $(this);
-                    // 向上查找最近的 data-hm-code、data-hm-name 或 data-hm-node 容器节点
-                    var $datasourceNode = $element.closest('[data-hm-code], [data-hm-name], [data-hm-node]');
-                    // 若存在数据节点，则将其作为事件回调参数；否则使用当前被点击元素
-                    var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
-                    // 构建唯一 key，便于管理定时器（基于 data-hm-id 属性做区分）
-                    var elementKey = 'id_' + $datasourceNode.attr('data-hm-id');
+            // 获取当前被点击的内容元素
+            var $element = $(this);
+            // 向上查找最近的 data-hm-code、data-hm-name 或 data-hm-node 容器节点
+            var $datasourceNode = $element.closest('[data-hm-code], [data-hm-name], [data-hm-node]');
+            // 若存在数据节点，则将其作为事件回调参数；否则使用当前被点击元素
+            var element = $datasourceNode.length > 0 ? $datasourceNode[0] : this;
+            // 构建唯一 key，便于管理定时器（基于 data-hm-id 属性做区分）
+            var elementKey = 'id_' + $datasourceNode.attr('data-hm-id');
 
-                    // 如果当前元素已存在定时器，先清理，保证只触发一次单击逻辑
-                    if (clickTimerMap[elementKey]) {
-                        clearTimeout(clickTimerMap[elementKey]);
-                    }
-
-                    // 延迟 300ms 后触发单击回调，若双击则会提前清除，不触发单击逻辑
-                    clickTimerMap[elementKey] = setTimeout(function () {
-                        delete clickTimerMap[elementKey]; // 触发后移除定时器引用
-                        window.onElementClick(element);   // 触发外部回调
-                    }, 300);
-                } catch (error) {
-                    // 捕获并输出 onElementClick 回调中的异常，避免影响主逻辑
-                    console.error('onElementClick 执行失败:', error);
-                }
+            // 如果当前元素已存在定时器，先清理，保证只触发一次单击逻辑
+            if (clickTimerMap[elementKey]) {
+                clearTimeout(clickTimerMap[elementKey]);
             }
+
+            // 延迟 300ms 后触发单击回调，若双击则会提前清除，不触发单击逻辑
+            clickTimerMap[elementKey] = setTimeout(function () {
+                delete clickTimerMap[elementKey]; // 触发后移除定时器引用
+                // 通知宿主页面通过 onElementClick 订阅的回调
+                _t._fireEditorEvent(_t._editorEventName('ELEMENT_CLICK'), element, null);
+                // 如果全局 window 对象中声明了 onElementClick 方法，则触发外部回调
+                if (typeof window.onElementClick === 'function') {
+                    try {
+                        window.onElementClick(element);   // 触发外部回调
+                    } catch (error) {
+                        // 捕获并输出 onElementClick 回调中的异常，避免影响主逻辑
+                        console.error('onElementClick 执行失败:', error);
+                    }
+                }
+            }, 300);
         });
     },
 

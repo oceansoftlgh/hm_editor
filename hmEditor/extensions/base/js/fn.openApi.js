@@ -1,6 +1,22 @@
 /*
  * 对外开放的接口
  */
+
+/**
+ * 编辑器对外事件名称常量
+ * 宿主页面可通过 HMEditor.EVENTS 获取，也可以在 on() 中直接使用字符串
+ */
+HMEditor.EVENTS = HMEditor.EVENTS || {
+    /** 单击可编辑数据元（与模板脚本配置中的 onElementClick 对应） */
+    ELEMENT_CLICK: 'elementClick',
+    /** 双击可编辑数据元（与模板脚本配置中的 onElementDbclick 对应） */
+    ELEMENT_DBL_CLICK: 'elementDblClick',
+    /** 数据元内容发生变化（与模板脚本配置中的 onElementChange 对应） */
+    ELEMENT_CHANGE: 'elementChange',
+    /** 文档内容渲染完成（与模板脚本配置中的 onDocumentLoad 对应） */
+    DOCUMENT_LOAD: 'documentLoad'
+};
+
 HMEditor.fn({
     /**
      * 设置文档内容及初始化数据
@@ -868,5 +884,241 @@ HMEditor.fn({
      */
     setElementStyle: function (eleCode, styles) {
         return this.documentModel.setElementStyle(eleCode, styles);
+    },
+
+    /* ==================================================================
+     * 事件订阅（对外暴露编辑器的 click / dblclick / change 等交互事件）
+     * ------------------------------------------------------------------
+     * 编辑器内部原先只支持模板「脚本配置」里的全局函数（window.onElementClick 等），
+     * 宿主页面无法直接监听。这里在 base 组件内维护一份事件订阅表，
+     * 由各业务组件派发事件，宿主页面通过 on() / onElementClick() 等接口订阅。
+     * ================================================================== */
+
+    /**
+     * 初始化 options 中以 on 开头的回调配置
+     * 支持：options.onElementClick / onElementDblClick / onElementChange / onDocumentLoad
+     * 由 init() 调用，需在编辑器渲染任何内容之前完成注册。
+     */
+    initEventOptions: function () {
+        var _t = this;
+        var options = _t.options || {};
+        var keys = ['onElementClick', 'onElementDblClick', 'onElementChange', 'onDocumentLoad'];
+        for (var i = 0; i < keys.length; i++) {
+            var key = keys[i];
+            if (typeof options[key] === 'function') {
+                _t[key](options[key]);
+            }
+        }
+    },
+
+    /**
+     * 内部使用：登记一个事件订阅
+     * @param {String} eventName 事件名称
+     * @param {Function} origin 原始回调（用于 off 匹配）
+     * @param {Function} wrapper 实际被调用的包装函数
+     * @param {Boolean} once 是否只触发一次
+     * @returns {Function} 取消订阅函数
+     */
+    _addEventListener: function (eventName, origin, wrapper, once) {
+        var _t = this;
+        if (!_t._editorEventHandlers) {
+            _t._editorEventHandlers = {};
+        }
+        if (!_t._editorEventHandlers[eventName]) {
+            _t._editorEventHandlers[eventName] = [];
+        }
+        _t._editorEventHandlers[eventName].push({
+            origin: origin,
+            wrapper: wrapper,
+            once: !!once
+        });
+        return function () {
+            _t.off(eventName, origin);
+        };
+    },
+
+    /**
+     * 订阅编辑器事件
+     * @param {String} eventName 事件名称，取值见 HMEditor.EVENTS
+     * @param {Function} handler 事件处理函数 function (detail) {}
+     * @returns {Function} 取消订阅函数，调用后该回调不再被触发
+     *
+     * 使用示例：
+     * var off = editorInstance.on(HMEditor.EVENTS.ELEMENT_CLICK, function (detail) {
+     *     console.log(detail.code, detail.name, detail.docCode);
+     * });
+     * off(); // 取消订阅
+     */
+    on: function (eventName, handler) {
+        if (!eventName || typeof handler !== 'function') {
+            console.error('on: 事件名称不能为空，回调必须是函数');
+            return function () { };
+        }
+        return this._addEventListener(eventName, handler, handler, false);
+    },
+
+    /**
+     * 订阅编辑器事件（只触发一次）
+     * @param {String} eventName 事件名称，取值见 HMEditor.EVENTS
+     * @param {Function} handler 事件处理函数 function (detail) {}
+     * @returns {Function} 取消订阅函数
+     */
+    once: function (eventName, handler) {
+        var _t = this;
+        if (!eventName || typeof handler !== 'function') {
+            console.error('once: 事件名称不能为空，回调必须是函数');
+            return function () { };
+        }
+        return _t._addEventListener(eventName, handler, handler, true);
+    },
+
+    /**
+     * 取消订阅编辑器事件
+     * @param {String} eventName 事件名称
+     * @param {Function} [handler] 要取消的回调；不传则清空该事件的所有订阅
+     * @returns {Boolean} 是否取消了订阅
+     */
+    off: function (eventName, handler) {
+        var _t = this;
+        var handlers = _t._editorEventHandlers && _t._editorEventHandlers[eventName];
+        if (!handlers || !handlers.length) {
+            return false;
+        }
+        if (typeof handler !== 'function') {
+            _t._editorEventHandlers[eventName] = [];
+            return true;
+        }
+        var rest = [];
+        for (var i = 0; i < handlers.length; i++) {
+            if (handlers[i].origin === handler || handlers[i].wrapper === handler) {
+                continue;
+            }
+            rest.push(handlers[i]);
+        }
+        var removed = rest.length !== handlers.length;
+        _t._editorEventHandlers[eventName] = rest;
+        return removed;
+    },
+
+    /**
+     * 派发编辑器事件（一般由内部业务组件调用，宿主页面也可用于自定义事件）
+     * @param {String} eventName 事件名称
+     * @param {Object} [detail] 事件详情对象，会原样传给回调
+     * @returns {Boolean} 是否有订阅者被触发
+     */
+    fireEditorEvent: function (eventName, detail) {
+        var _t = this;
+        if (!eventName) {
+            return false;
+        }
+        var handlers = _t._editorEventHandlers && _t._editorEventHandlers[eventName];
+        if (!handlers || !handlers.length) {
+            return false;
+        }
+        detail = detail || {};
+        // 复制一份，避免回调内部增删订阅导致遍历错乱
+        var list = handlers.slice();
+        for (var i = 0; i < list.length; i++) {
+            var entry = list[i];
+            if (entry.once) {
+                _t.off(eventName, entry.origin);
+            }
+            try {
+                entry.wrapper(detail);
+            } catch (error) {
+                console.error('[' + eventName + '] 事件回调执行失败:', error);
+            }
+        }
+        return true;
+    },
+
+    /**
+     * 监听数据元单击事件
+     * 行为与模板「脚本配置」中的 onElementClick 一致：单击后延迟 300ms 触发，
+     * 若 300ms 内发生双击，则只触发双击回调。
+     * @param {Function} handler 回调 function (element, detail) {}
+     * @returns {Function} 取消订阅函数
+     *
+     * 使用示例：
+     * editorInstance.onElementClick(function (element, detail) {
+     *     console.log('点击了数据元:', detail.code, detail.name, detail.docCode);
+     * });
+     */
+    onElementClick: function (handler) {
+        var _t = this;
+        if (typeof handler !== 'function') {
+            console.error('onElementClick: 回调必须是函数');
+            return function () { };
+        }
+        return _t._addEventListener(HMEditor.EVENTS.ELEMENT_CLICK, handler, function (detail) {
+            try {
+                handler(detail.element, detail);
+            } catch (error) {
+                console.error('onElementClick 回调执行失败:', error);
+            }
+        }, false);
+    },
+
+    /**
+     * 监听数据元双击事件
+     * 行为与模板「脚本配置」中的 onElementDbclick 一致：双击会取消对应的单击回调。
+     * @param {Function} handler 回调 function (element, detail) {}
+     * @returns {Function} 取消订阅函数
+     */
+    onElementDblClick: function (handler) {
+        var _t = this;
+        if (typeof handler !== 'function') {
+            console.error('onElementDblClick: 回调必须是函数');
+            return function () { };
+        }
+        return _t._addEventListener(HMEditor.EVENTS.ELEMENT_DBL_CLICK, handler, function (detail) {
+            try {
+                handler(detail.element, detail);
+            } catch (error) {
+                console.error('onElementDblClick 回调执行失败:', error);
+            }
+        }, false);
+    },
+
+    /**
+     * 监听数据元内容变化事件
+     * 行为与模板「脚本配置」中的 onElementChange 一致。
+     * @param {Function} handler 回调 function (element, detail) {}
+     * @returns {Function} 取消订阅函数
+     */
+    onElementChange: function (handler) {
+        var _t = this;
+        if (typeof handler !== 'function') {
+            console.error('onElementChange: 回调必须是函数');
+            return function () { };
+        }
+        return _t._addEventListener(HMEditor.EVENTS.ELEMENT_CHANGE, handler, function (detail) {
+            try {
+                handler(detail.element, detail);
+            } catch (error) {
+                console.error('onElementChange 回调执行失败:', error);
+            }
+        }, false);
+    },
+
+    /**
+     * 监听文档加载完成事件
+     * 行为与模板「脚本配置」中的 onDocumentLoad 一致。
+     * @param {Function} handler 回调 function (detail) {}
+     * @returns {Function} 取消订阅函数
+     */
+    onDocumentLoad: function (handler) {
+        var _t = this;
+        if (typeof handler !== 'function') {
+            console.error('onDocumentLoad: 回调必须是函数');
+            return function () { };
+        }
+        return _t._addEventListener(HMEditor.EVENTS.DOCUMENT_LOAD, handler, function (detail) {
+            try {
+                handler(detail);
+            } catch (error) {
+                console.error('onDocumentLoad 回调执行失败:', error);
+            }
+        }, false);
     }
 });

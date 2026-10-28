@@ -2346,6 +2346,105 @@ function onElementDbclick(element) {
 4. **元素参数**：element参数为DOM元素对象，可通过jQuery包装后使用：`$(element)`
 
 
+## 元素交互事件订阅
+
+模板「脚本配置」里的 `onElementClick` / `onElementDbclick` / `onElementChange` / `onDocumentLoad`
+是写在**文档模板**里、运行在编辑器内部 window 上的全局函数，宿主页面拿不到、也无法直接监听。
+
+为了让宿主页面（集成方系统）也能对编辑器的点击等交互做出响应，编辑器在 base 组件中提供了一套
+**事件订阅 API**：内部发生交互时同时派发事件，宿主页面注册回调即可，**模板脚本配置的行为保持不变**。
+
+### API 一览表
+
+| 方法 | 参数 | 返回值 | 描述 |
+| --- | --- | --- | --- |
+| on | eventName:String, handler:Function | Function | 订阅任意编辑器事件，返回取消订阅函数 |
+| once | eventName:String, handler:Function | Function | 只触发一次的事件订阅 |
+| off | eventName:String, [handler:Function] | Boolean | 取消订阅；不传 handler 则清空该事件全部订阅 |
+| fireEditorEvent | eventName:String, [detail:Object] | Boolean | 主动派发事件（供集成方自定义事件使用） |
+| onElementClick | handler:Function | Function | 订阅数据元单击事件 |
+| onElementDblClick | handler:Function | Function | 订阅数据元双击事件 |
+| onElementChange | handler:Function | Function | 订阅数据元内容变化事件 |
+| onDocumentLoad | handler:Function | Function | 订阅文档加载完成事件 |
+
+### 事件名称
+
+事件名可通过 `HMEditor.EVENTS` 获取（`HMEditor` 为编辑器 iframe 内的全局对象）：
+
+| 常量 | 事件名 | 对应的模板脚本配置事件 |
+| --- | --- | --- |
+| ELEMENT_CLICK | elementClick | onElementClick |
+| ELEMENT_DBL_CLICK | elementDblClick | onElementDbclick |
+| ELEMENT_CHANGE | elementChange | onElementChange |
+| DOCUMENT_LOAD | documentLoad | onDocumentLoad |
+
+### 回调签名
+
+- 元素类事件（click / dblclick / change）：`handler(element, detail)`
+  - `element`：被操作元素的原生 DOM 节点（位于编辑器 iframe 内）
+  - `detail`：事件详情对象
+- 文档加载事件（documentLoad）：`handler(detail)`
+
+`detail` 对象字段：
+
+| 字段 | 类型 | 描述 |
+| --- | --- | --- |
+| type | String | 事件名称，如 elementClick |
+| element | HTMLElement | 被操作的 DOM 节点（documentLoad 时为 null） |
+| $element | jQuery | 被操作节点的 jQuery 包装 |
+| id | String | 元素 `data-hm-id` |
+| code | String | 数据元编码 `data-hm-code` |
+| name | String | 数据元名称 `data-hm-name` |
+| nodeType | String | 数据元类型 `data-hm-node`，如 newtextbox / timebox |
+| textType | String | 文本类型 `_texttype`，如 纯文本 / 下拉 |
+| docCode | String | 所属病历编号（`data-hm-widgetid`） |
+| text | String | 元素文本内容 |
+| event | Event | 原始 DOM 事件（当前未使用，保留字段） |
+
+### 使用示例
+
+```javascript
+// 方式一：创建编辑器时直接配置
+HMEditorLoader.createEditorAsync({
+    container: '#editorContainer',
+    sdkHost: 'https://your-domain.com/static',
+    onElementClick: function (element, detail) {
+        console.log('点击了数据元:', detail.code, detail.name, detail.docCode);
+    }
+}).then(function (editorInstance) {
+
+    // 方式二：拿到实例后订阅
+    var off = editorInstance.onElementClick(function (element, detail) {
+        var $el = $(element);
+        console.log('数据元编码:', detail.code);
+        console.log('所属病历:', detail.docCode);
+        console.log('当前文本:', $el.text());
+    });
+
+    // 方式三：通用事件接口
+    var offGeneric = editorInstance.on('elementClick', function (detail) {
+        console.log('通用事件回调:', detail.type, detail.code);
+    });
+
+    // 取消订阅
+    off();
+    offGeneric();
+});
+```
+
+### 行为说明
+
+1. **单击有 300ms 延时**：与模板脚本配置一致，单击后延迟 300ms 触发；若 300ms 内发生双击，
+   则只触发双击回调，单击回调被取消。
+2. **与模板脚本配置并存**：模板里定义的 `window.onElementClick` 仍会照常执行，API 回调是**额外**触发的，
+   两者互不影响；API 回调执行异常会被捕获并打印，不会影响编辑器。
+3. **回调作用域**：回调函数在宿主页面定义，其内部可直接使用宿主页面的变量与库；
+   传入的 `element` 是编辑器 iframe 内的 DOM 节点。
+4. **已知限制**：直接在编辑器中键入文字时，浏览器原生 `input` 事件的 target 是 CKEditor 的可编辑根节点，
+   不匹配事件选择器，因此 `onElementChange` 在“键入”场景下不会触发（模板脚本配置的全局
+   `onElementChange` 同样不触发，两者行为一致）；回填数据（`setDocData`）、单选/多选点击等场景可正常触发。
+
+
 #### focusElement - 定位到病历或元素
 
 该方法用于定位到指定的病历或元素位置，支持滚动定位、光标定位和高亮效果。

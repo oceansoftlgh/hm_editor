@@ -4,6 +4,8 @@ HMEditor.fn({
         _t.options = options || {};
         _t.onReady = onReady;
         _t.customMenuList = []; //自定义菜单列表
+        // 注册 options 中配置的回调（onElementClick / onElementChange 等）
+        _t.initEventOptions();
         _t.initEditorPanel();
         _t.bindBaseEvent();
     },
