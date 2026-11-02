@@ -768,6 +768,9 @@ commonHM.component['documentModel'].fn({
                         $textbox.text('');
                         $textbox.removeAttr('_placeholdertext');
                     }
+                    // 清除下拉已选值的编码：code 是选中项的字典编码，
+                    // 克隆单元格时会被一并复制，导致新增列继承上一列的已选值编码
+                    $textbox.removeAttr('code');
                 });
 
                 // 清空单选/复选：仅处理 _selected="true" 的选项节点，避免误改外层容器
@@ -2415,6 +2418,9 @@ commonHM.component['documentModel'].fn({
                         $textbox.text('');
                         $textbox.removeAttr('_placeholdertext');
                     }
+                    // 清除下拉已选值的编码：code 是选中项的字典编码，
+                    // 克隆行时会被一并复制，导致新增行继承上一行的已选值编码
+                    $textbox.removeAttr('code');
                     // 显式设置文本框的contenteditable为true，确保可编辑
                     $textbox.attr('contenteditable', 'true');
                     // 同时设置内部元素的contenteditable为true（参考_setCellContentReadonly的逻辑）
@@ -2561,6 +2567,9 @@ commonHM.component['documentModel'].fn({
                         $textbox.text('');
                         $textbox.removeAttr('_placeholdertext');
                     }
+                    // 清除下拉已选值的编码：code 是选中项的字典编码，
+                    // 克隆单元格时会被一并复制，导致新增列继承上一列的已选值编码
+                    $textbox.removeAttr('code');
                     // 显式设置文本框的contenteditable为true，确保可编辑
                     $textbox.attr('contenteditable', 'true');
                     // 同时设置内部元素的contenteditable为true（参考_setCellContentReadonly的逻辑）
