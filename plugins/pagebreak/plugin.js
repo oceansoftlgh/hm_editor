@@ -184,8 +184,80 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
             thisCmd.pageNetHeight = Math.floor(-1 + CKEDITOR.plugins.paperCmd.logicPaperSize.height);
         },
 
+        // region 失效的“外层占位标记”清理 (打印 / 分页预览 / 只读(查看) 三条链路共用)
+        //
+        // 背景: 数据元占位标记 _placeholderText 的权威位置是内层 span.new-textbox-content
+        // (bindDatasource / showNewTextBox / datasourceConfig 等所有写回逻辑都只写内层).
+        // 外层 span.new-textbox 带 _placeholdertext 属于历史脏数据(老版本结构 / 服务端保存残留),
+        // 语义上不成立. 若不清理, 下面三条链路给外层加的隐藏类会命中 contents.css 的
+        //   [_placeholdertext].print-preview{display:none!important}       -> 打印 / 自动分页
+        //   [_placeholdertext].concise-model{visibility:hidden!important}  -> 只读 / 查看模式
+        // 把整个数据元(含签名图片)一起隐藏 —— 表现为打印 / 分页 / 只读查看时签名图片不显示.
+        //
+        // 判定规则(三条链路必须一致, 故抽成共享实现):
+        //   外层带标记 且 内层存在 且 内层不带标记 且 内层确有真实内容 => 外层标记必为脏数据, 摘掉.
+        //   内层也带标记 => 真占位符(如显示 "-"), 保持原有隐藏语义不动.
+        //   没有内层     => 单 span 结构, 外层本身就是内容节点, 标记语义成立, 不动.
+        //
+        // removeStaleOuterPlaceholderText 是共享实现, 供 plugins/datasource(打印前置钩子)、
+        // plugins/document 与 hmEditor 扩展(只读/简洁模式)复用, 避免同一条判定规则散落多处.
+        //
+        // 注意: 扫描范围必须**包含根节点自身**。元素级只读(setElementReadOnlyState)传入的
+        // $element 就是那个数据元外层 span.new-textbox 本身, 而 jQuery 的 .find() 只看后代,
+        // 若不额外带上根节点, 该元素身上的脏标记会漏掉, 依旧被 concise-model 整体隐藏.
+        // endregion
+        removeStaleOuterPlaceholderText: function removeStaleOuterPlaceholderText($root) {
+            var removed = [];
+            if (!$root) return removed;
+            var SEL = 'span.new-textbox[data-hm-node="newtextbox"][_placeholderText]';
+            var $base = ($root.find ? $root : $($root));
+            // 根节点自身 + 其后代
+            var $els = $base.filter(SEL).add($base.find(SEL));
+            $els.each(function () {
+                var $outer = $(this);
+                var $inner = $outer.children('span.new-textbox-content');
+                // 内层也带标记 => 真占位符(如显示 "-"), 保持原有隐藏语义不动
+                if (!$inner.length || $inner.attr('_placeholderText')) return;
+                var innerHtml = $inner.html() || '';
+                var hasMedia = $inner.find('img,svg,canvas,table,input,iframe,object,embed,video,audio').length > 0;
+                var hasText = innerHtml.replace(/<[^>]*>/g, '').replace(/\u200B/g, '').trim().length > 0;
+                // 内层确有真实内容 => 外层标记必为脏数据, 摘掉
+                if (!hasMedia && !hasText) return;
+                removed.push({ el: this, value: $outer.attr('_placeholderText') });
+                $outer.removeAttr('_placeholderText');
+            });
+            return removed;
+        },
+
+        // 分页链路包装: 先还原上一轮摘掉的标记, 再摘除并记录, 供 switchCssEdit 还原.
+        // 打印链路不还原 —— 打印结束时由 print 插件的 DOM 快照整体还原.
+        clearStaleOuterPlaceholderText: function clearStaleOuterPlaceholderText($body) {
+            var bodyEl = $body && $body[0] ? $body[0] : $body;
+            if (!bodyEl) return;
+            // 上一次若未走 switchCssEdit(如打印链路, 之后由快照整体还原), 先补还原, 避免属性丢失
+            thisCmd.restoreStaleOuterPlaceholderText(bodyEl);
+
+            bodyEl._hmStaleOuterPlaceholder = thisCmd.removeStaleOuterPlaceholderText($body);
+        },
+
+        restoreStaleOuterPlaceholderText: function restoreStaleOuterPlaceholderText(bodyEl) {
+            if (!bodyEl) return;
+            var list = bodyEl._hmStaleOuterPlaceholder;
+            bodyEl._hmStaleOuterPlaceholder = null;
+            if (!list || !list.length) return;
+            for (var i = 0; i < list.length; i++) {
+                var it = list[i];
+                // 元素可能已被快照重建替换掉, 只还原仍在文档中的
+                if (it && it.el && it.el.setAttribute && it.el.ownerDocument &&
+                    it.el.ownerDocument.contains(it.el)) {
+                    it.el.setAttribute('_placeholderText', it.value);
+                }
+            }
+        },
+
         switchCssPreview: function switchCssPreview($body) {
-            // return; // bbbbbbbbbb
+            // 摘除外层失效的占位标记, 避免 print-preview 把整个数据元(含签名图片)整体隐藏
+            thisCmd.clearStaleOuterPlaceholderText($body);
             var features = '._printHide,._paragraphHide,.hide_class,' +
                 '.new-textbox,[data-hm-node],[_placeholderText],.cke_page_split_mark,.continuation-identifier';
             // features+=',del';
@@ -259,6 +331,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
         switchCssEdit: function switchCssEdit(body) {
             // return; // bbbbbbbbbb
             var $body = $(body);
+            // 还原预览态摘掉的外层占位标记, 保证编辑态 DOM 与分页/打印预览前完全一致
+            thisCmd.restoreStaleOuterPlaceholderText(body);
             $body.find('.print-preview').removeClass('print-preview');
 
             // 设置页面固定高度，确保分页模式下高度一致

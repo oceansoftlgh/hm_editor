@@ -262,6 +262,12 @@ commonHM.component['documentModel'].fn({
             _t._normalizeNewTextboxDom($div);
         }
         // =======================归一化：结束=======================
+        // =======================脏标记：开始=======================
+        // 摘除外层 span.new-textbox 上失效的 _placeholdertext 标记（详见 _normalizeStalePlaceholderText）
+        if (_t._hasStaleOuterPlaceholderHtml(content)) {
+            _t._normalizeStalePlaceholderText($div);
+        }
+        // =======================脏标记：结束=======================
         // 性能优化：直接搬 DOM 子节点，避免 $div.html() 序列化和 $body.html() 反序列化。
         // 文档级属性（data-hm-papersize / meta_json / style / doc_code 等）由下方代码段
         // 从 $div 上读取后单独搬到 $body，这里只负责内容迁移，行为与原 $body.html($div.html()) 一致。
@@ -993,6 +999,15 @@ commonHM.component['documentModel'].fn({
                     $span.removeAttr(k);
                 }
             });
+            // 单 span 结构里"外层 new-textbox 自身就是内容节点", 因此外层上的 _placeholdertext
+            // 是**内容节点的占位标记**, 归一化时必须一起搬到内层。
+            // 若留在外层: 新建的内层没有标记、外层有标记 —— 会被脏标记清理当成"外层脏标记"摘掉,
+            // 占位提示文本(如 "-"/"请输入") 就会退化成真实内容被打印/展示/写进全文抽取结果。
+            var outerPH = $span.attr('_placeholdertext');
+            if (outerPH !== undefined) {
+                $inner.attr('_placeholdertext', outerPH);
+                $span.removeAttr('_placeholdertext');
+            }
             while ($span[0].firstChild) {
                 $inner[0].appendChild($span[0].firstChild);
             }
@@ -1002,6 +1017,56 @@ commonHM.component['documentModel'].fn({
         return touched;
     },
     // =======================归一化：结束=======================
+    // =======================脏标记：开始=======================
+    /**
+     * 快速检测 HTML 中是否存在 _placeholdertext 属性（外层脏标记的载体）。
+     *
+     * 这里只做字符串预筛，**不解析 class**：DOM 层（_normalizeStalePlaceholderText）才是权威判定。
+     * 宁可放过（误判为 true → 多跑一次 DOM 扫描，开销是一次 querySelectorAll）也不能漏判 ——
+     * 漏判会让脏标记留在编辑器 DOM 与落库 HTML 里，只读/查看模式下签名图片又会不显示。
+     *
+     * 之前的版本在这里用正则回溯开标签再判断 class 是否精确含 new-textbox，
+     * 对「class 用单引号」「属性无值」「属性名大写」「属性值里含 >」等写法都会漏判，已改为纯字符串预筛。
+     * @param {String} html HTML 字符串
+     * @returns {Boolean} 是否可能存在 _placeholdertext
+     */
+    _hasStaleOuterPlaceholderHtml: function (html) {
+        if (!html || typeof html !== 'string') return false;
+        return /_placeholdertext/i.test(html);
+    },
+    /**
+     * 摘除外层 span.new-textbox 上失效的 _placeholdertext 标记。
+     *
+     * 占位标记的权威位置是内层 span.new-textbox-content：bindDatasource / showNewTextBox /
+     * datasourceConfig 等所有写回逻辑都只写内层。外层 span.new-textbox 带 _placeholdertext
+     * 属于历史脏数据（老版本结构 / 服务端保存残留），语义上不成立：
+     *   contents.css 里 [_placeholdertext].print-preview{display:none!important}      (打印 / 自动分页)
+     *   [_placeholdertext].concise-model{visibility:hidden!important}               (只读 / 查看模式)
+     * 都会把整个数据元（含签名图片）一起隐藏。
+     *
+     * 在内容载入时一次性清掉，编辑器 DOM 与保存出去的 HTML 都不再带脏标记，
+     * 打印 / 自动分页 / 只读查看三种模式也就同时恢复正常。
+     *
+     * 判定规则与运行时各链路共用同一实现，见
+     * CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText。
+     * @param {jQuery} $root 要归一化的 jQuery 根节点
+     * @returns {Boolean} 是否做了改动
+     */
+    _normalizeStalePlaceholderText: function ($root) {
+        var cmd = CKEDITOR.plugins.pagebreakCmd;
+        if (!cmd || !cmd.removeStaleOuterPlaceholderText) {
+            // pagebreak 插件未加载时共享实现不可用: 只告警一次, 不刷屏
+            if (!window.__hmStaleOuterPlaceholderWarned) {
+                window.__hmStaleOuterPlaceholderWarned = true;
+                console.warn('[数据元] 未找到 CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText, ' +
+                    '外层失效的 _placeholdertext 标记不会被清理(只读/查看模式下签名图片可能不显示)');
+            }
+            return false;
+        }
+        var removed = cmd.removeStaleOuterPlaceholderText($root);
+        return removed.length > 0;
+    },
+    // =======================脏标记：结束=======================
     // =======================归一化：开始=======================
     /**
      * HTML 字符串版归一化：找不到脏数据时返回原字符串，避免无谓的 jQuery 解析/序列化引入差异。

@@ -2657,19 +2657,11 @@ CKEDITOR.plugins.add('datasource', {
                     // 若不清理，下面 print-preview 会给外层加上 print-preview，命中 CSS
                     // `[_placeholdertext].print-preview{display:none!important}`，
                     // 把整个数据元（含签名图片）一起隐藏，表现为打印时最后一列的签名图片不显示。
-                    // 判定条件：内层存在、未被标记为占位符、且确有真实内容（此时外层标记必为脏数据）。
-                    // 内层仍带标记的（如显示 "-" 的空数据元）保持原样，打印时依旧隐藏。
-                    $body.find('span.new-textbox[data-hm-node="newtextbox"][_placeholderText]').each(function () {
-                        var $outer = $(this);
-                        var $inner = $outer.children('span.new-textbox-content');
-                        if (!$inner.length || $inner.attr('_placeholderText')) return;
-                        var innerHtml = $inner.html() || '';
-                        var hasMedia = $inner.find('img,svg,canvas,table,input,iframe,object,embed,video,audio').length > 0;
-                        var hasText = innerHtml.replace(/<[^>]*>/g, '').replace(/\u200B/g, '').trim().length > 0;
-                        if (hasMedia || hasText) {
-                            $outer.removeAttr('_placeholderText');
-                        }
-                    });
+                    // 判定规则与分页/只读(查看)链路共用同一实现，见
+                    // CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText 的注释。
+                    if (CKEDITOR.plugins.pagebreakCmd && CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText) {
+                        CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText($body);
+                    }
                     //remove placeholder firstly
                     $body.find('[_placeholderText]').addClass('print-preview');
 

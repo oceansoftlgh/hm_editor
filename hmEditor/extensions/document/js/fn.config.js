@@ -107,11 +107,37 @@ commonHM.component['documentModel'].fn({
             }
         }
     },
+    /**
+     * 摘除外层 span.new-textbox 上失效的 _placeholdertext 标记（历史脏数据）。
+     * 占位标记的权威位置是内层 span.new-textbox-content（bindDatasource / showNewTextBox /
+     * datasourceConfig 等所有写回逻辑都只写内层），外层带标记属于老版本结构 / 服务端保存残留。
+     * 若不清理，简洁模式给外层加上 concise-model 后会命中 contents.css 的
+     * `[_placeholdertext].concise-model{visibility:hidden!important}`，
+     * 把整个数据元（含签名图片）隐藏 —— 只读/查看模式下签名图片不显示。
+     * 与打印/分页链路共用同一实现，详见 CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText。
+     * @param {jQuery|Element} $root 扫描根节点
+     */
+    _clearStaleOuterPlaceholderText: function ($root) {
+        var cmd = CKEDITOR.plugins.pagebreakCmd;
+        if (!cmd || !cmd.removeStaleOuterPlaceholderText) {
+            // pagebreak 插件未加载时共享实现不可用: 只告警一次, 不刷屏
+            if (!window.__hmStaleOuterPlaceholderWarned) {
+                window.__hmStaleOuterPlaceholderWarned = true;
+                console.warn('[数据元] 未找到 CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText, ' +
+                    '外层失效的 _placeholdertext 标记不会被清理(只读/查看模式下签名图片可能不显示)');
+            }
+            return;
+        }
+        cmd.removeStaleOuterPlaceholderText($root);
+    },
     // 设置简洁模式
     switchCssConciseModel: function ($widgetNodes, flag) {
+        var _t = this;
         if (flag) {
             var features = '._printHide,._paragraphHide,.hide_class,' +
                 '.new-textbox,[data-hm-node],[_placeholderText],ins,.cke_page_split_mark,.continuation-identifier';
+            // 先摘除外层失效的 _placeholdertext 脏标记，避免简洁模式把含签名图片的数据元整体隐藏
+            _t._clearStaleOuterPlaceholderText($widgetNodes);
             $widgetNodes.find(features).addClass('concise-model');
         } else {
             $widgetNodes.find('.concise-model').removeClass('concise-model');
@@ -258,6 +284,7 @@ commonHM.component['documentModel'].fn({
      * @param {Boolean} flag true=只读，false=可编辑
      */
     setElementReadOnlyState: function ($element, flag) {
+        var _t = this;
         var nodeType = $element.attr('data-hm-node');
         var evtState = flag ? 'none' : 'auto';   // pointer-events：只读禁点击，可编辑恢复
         var editStr = flag ? 'false' : 'true';  // contenteditable：只读不可编辑，可编辑可输入
@@ -271,6 +298,8 @@ commonHM.component['documentModel'].fn({
         if (flag) {
             var features = '._printHide,._paragraphHide,.hide_class,' +
                 '.new-textbox,[data-hm-node],[_placeholderText],ins,.cke_page_split_mark,.continuation-identifier';
+            // 先摘除外层失效的 _placeholdertext 脏标记，避免简洁模式把含签名图片的数据元整体隐藏
+            _t._clearStaleOuterPlaceholderText($element);
             $element.addClass('concise-model');
             $element.find(features).addClass('concise-model');
         } else {
@@ -536,9 +565,12 @@ commonHM.component['documentModel'].fn({
      * @param {Boolean} flag true:启用简洁模式 false:关闭简洁模式
      */
     _setConciseModel: function ($element, flag) {
+        var _t = this;
         if (flag) {
             var features = '._printHide,._paragraphHide,.hide_class,' +
                 '.new-textbox,[data-hm-node],[_placeholderText],ins,.cke_page_split_mark,.continuation-identifier';
+            // 先摘除外层失效的 _placeholdertext 脏标记，避免简洁模式把含签名图片的数据元整体隐藏
+            _t._clearStaleOuterPlaceholderText($element);
             $element.find(features).addClass('concise-model');
         } else {
             $element.find('.concise-model').removeClass('concise-model');

@@ -2291,10 +2291,33 @@ function switchCssConciseModel(node, flag) {
     if (flag) {
         var features = '._printHide,._paragraphHide,.hide_class,' +
             '.new-textbox,[data-hm-node],[_placeholderText],ins,.cke_page_split_mark,.continuation-identifier';
+        // 先摘除外层 new-textbox 上失效的 _placeholdertext 脏标记：否则 concise-model 会命中
+        // contents.css 的 `[_placeholdertext].concise-model{visibility:hidden!important}`，
+        // 把整个数据元（含签名图片）隐藏 —— 只读/查看模式下签名图片不显示。
+        clearStaleOuterPlaceholderText(node);
         node.find(features).addClass('concise-model');
     } else {
         node.find('.concise-model').removeClass('concise-model');
     }
+}
+
+/**
+ * 摘除外层 span.new-textbox 上失效的 _placeholdertext 标记（历史脏数据）。
+ * 与打印/分页链路共用同一实现，详见 CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText。
+ * @param {jQuery|Element} node 扫描根节点
+ */
+function clearStaleOuterPlaceholderText(node) {
+    var cmd = CKEDITOR.plugins.pagebreakCmd;
+    if (!cmd || !cmd.removeStaleOuterPlaceholderText) {
+        // pagebreak 插件未加载时共享实现不可用: 只告警一次, 不刷屏
+        if (!window.__hmStaleOuterPlaceholderWarned) {
+            window.__hmStaleOuterPlaceholderWarned = true;
+            console.warn('[数据元] 未找到 CKEDITOR.plugins.pagebreakCmd.removeStaleOuterPlaceholderText, ' +
+                '外层失效的 _placeholdertext 标记不会被清理(只读/查看模式下签名图片可能不显示)');
+        }
+        return;
+    }
+    cmd.removeStaleOuterPlaceholderText(node);
 }
 
 
