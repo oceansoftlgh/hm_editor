@@ -312,6 +312,8 @@ var removeSplitterDebugger = false; // 调试保存使用, 去除所有分页符
         switchCssPaging: function switchCssPaging(body) {
             // 切换样式1
             thisCmd.switchCssPreview($(body));
+            // 分页计算需要保留 placeholder 的编辑态高度，避免长 placeholder 被隐藏后分页位置偏前。
+            $(body).find('[_placeholderText],[_placeholdertext]').removeClass('print-preview');
             // 删除续打标志以免影响分页
             var continuationIdf = body.getElementsByClassName('continuation-identifier');
             for (var i = continuationIdf.length - 1; i >= 0; i--) {
