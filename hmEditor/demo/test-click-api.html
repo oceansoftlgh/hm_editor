@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Permissions-Policy" content="unload=*, beforeunload=*">
+    <title>元素点击回调 API 演示</title>
+    <script src="../vendor/jquery.min.js"></script>
+    <script src="../iframe/HmEditorIfame.js"></script>
+    <link rel="stylesheet" href="../vendor/font-awesome.min.css">
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background: #f5f6f8;
+            color: #333;
+        }
+
+        .tca-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .tca-header {
+            padding: 10px 16px;
+            background: #2b6cb0;
+            color: #fff;
+        }
+
+        .tca-header h1 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .tca-header p {
+            margin: 4px 0 0;
+            font-size: 12px;
+            opacity: .85;
+        }
+
+        .tca-main {
+            flex: 1;
+            display: flex;
+            min-height: 0;
+        }
+
+        .tca-editor {
+            flex: 1;
+            margin: 10px;
+            background: #fff;
+            border: 1px solid #ddd;
+        }
+
+        .tca-side {
+            width: 360px;
+            margin: 10px 10px 10px 0;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border: 1px solid #ddd;
+        }
+
+        .tca-side h2 {
+            margin: 0;
+            padding: 8px 12px;
+            font-size: 14px;
+            background: #f0f4f8;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .tca-btns {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tca-btns button {
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #cbd5e0;
+            background: #fff;
+            border-radius: 3px;
+        }
+
+        .tca-btns button:hover {
+            background: #edf2f7;
+        }
+
+        .tca-log {
+            flex: 1;
+            overflow: auto;
+            margin: 0;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-family: Consolas, Monaco, monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: #1a202c;
+            color: #e2e8f0;
+        }
+
+        .tca-log .evt-click {
+            color: #90cdf4;
+        }
+
+        .tca-log .evt-dblclick {
+            color: #fbd38d;
+        }
+
+        .tca-log .evt-change {
+            color: #9ae6b4;
+        }
+
+        .tca-log .evt-load {
+            color: #d6bcfa;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="tca-shell">
+        <header class="tca-header">
+            <h1><i class="fa fa-mouse-pointer"></i> 元素点击回调 API 演示</h1>
+            <p>宿主页面通过 onElementClick / onElementDblClick / onElementChange / on('elementClick') 订阅编辑器交互事件，
+                点击下方编辑器中的数据元即可看到回调输出。</p>
+        </header>
+        <div class="tca-main">
+            <div id="editorContainer" class="tca-editor"></div>
+            <aside class="tca-side">
+                <h2>回调日志</h2>
+                <div class="tca-btns">
+                    <button id="btnToggle">取消订阅</button>
+                    <button id="btnClear">清空日志</button>
+                </div>
+                <pre id="log" class="tca-log"></pre>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        var $log = $('#log');
+        var unsubscribe = null;
+
+        function appendLog(cls, text) {
+            $log.append($('<div>').addClass(cls).text(text));
+            $log.scrollTop($log[0].scrollHeight);
+        }
+
+        var content = [{
+            code: 'DOC_CLICK_001',
+            docTplName: '点击测试病历',
+            docContent: '<body data-hm-papersize="A4_portrait$top:5mm#right:5mm#bottom:5mm#left:5mm">' +
+                '<p>主诉：<span data-hm-id="e1" data-hm-name="主诉" data-hm-code="DE01.01.001.00" data-hm-node="newtextbox" class="new-textbox">' +
+                '<span class="new-textbox-content" contenteditable="true" _placeholder="主诉">咳嗽三天</span></span></p>' +
+                '<p>现病史：<span data-hm-id="e2" data-hm-name="现病史" data-hm-code="DE01.01.002.00" data-hm-node="newtextbox" class="new-textbox">' +
+                '<span class="new-textbox-content" contenteditable="true" _placeholder="现病史">无</span></span></p>' +
+                '</body>',
+            data: []
+        }];
+
+        HMEditorLoader.createEditorAsync({
+            container: '#editorContainer',
+            editorConfig: { contentsCss: [] },
+            readOnly: false
+        }).then(function (editorInstance) {
+            window.editorInstance = editorInstance;
+
+            function subscribe() {
+                unsubscribe = editorInstance.onElementClick(function (element, detail) {
+                    appendLog('evt-click', '[elementClick] code=' + detail.code +
+                        ' name=' + detail.name +
+                        ' nodeType=' + detail.nodeType +
+                        ' docCode=' + detail.docCode +
+                        ' text=' + detail.text);
+                });
+
+                editorInstance.onElementDblClick(function (element, detail) {
+                    appendLog('evt-dblclick', '[elementDblClick] code=' + detail.code + ' name=' + detail.name);
+                });
+
+                editorInstance.onElementChange(function (element, detail) {
+                    appendLog('evt-change', '[elementChange] code=' + detail.code + ' name=' + detail.name);
+                });
+
+                editorInstance.onDocumentLoad(function (detail) {
+                    appendLog('evt-load', '[documentLoad] 文档加载完成');
+                });
+
+                // 通用事件接口
+                editorInstance.on('elementClick', function (detail) {
+                    appendLog('evt-click', '[on("elementClick")] type=' + detail.type + ' code=' + detail.code);
+                });
+
+                $('#btnToggle').text('取消订阅');
+            }
+
+            subscribe();
+
+            $('#btnToggle').on('click', function () {
+                if (unsubscribe) {
+                    unsubscribe();
+                    unsubscribe = null;
+                    appendLog('evt-load', '已取消 onElementClick 订阅');
+                    $('#btnToggle').text('重新订阅');
+                } else {
+                    subscribe();
+                }
+            });
+
+            $('#btnClear').on('click', function () {
+                $log.empty();
+            });
+
+            editorInstance.setDocContent(content);
+        }).catch(function (e) {
+            appendLog('evt-load', '编辑器创建失败: ' + (e && e.message ? e.message : e));
+        });
+    </script>
+</body>
+
+</html>
