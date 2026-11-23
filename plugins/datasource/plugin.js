@@ -764,7 +764,9 @@ CKEDITOR.plugins.add('datasource', {
                     if (customSearchUrl) {
                         // 使用自定义搜索URL
                         var searchText = $('#interact-search').val().replace(/\s*/g, '');
-                        var url = customSearchUrl;
+                        // 相对地址按当前部署前缀补全（可省略 http/域名/端口）
+                        var url = wrapperUtils.resolveSearchUrl(customSearchUrl,
+                            wrapperUtils.getSearchBaseUrl(editor && editor.HMConfig));
 
                         // 准备请求数据和请求头
                         var requestData = { searchText: searchText };

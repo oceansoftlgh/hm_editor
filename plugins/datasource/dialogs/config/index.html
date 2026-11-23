@@ -201,7 +201,11 @@
                             </div>
                             <div class="row searchbox">
                                 <span class="label">搜索URL：</span>
-                                <input _type="data-hm-search-url" type="text" class="form-control col-auto" placeholder="搜索接口URL" style="width: 70%;">
+                                <input _type="data-hm-search-url" type="text" class="form-control col-auto" placeholder="搜索接口URL，可省略 http/域名/端口" style="width: 70%;">
+                            </div>
+                            <div class="row searchbox">
+                                <span class="label">实际请求：</span>
+                                <span class="text-muted search-url-preview" id="searchUrlPreview" style="word-break: break-all;"></span>
                             </div>
                             <div class="row searchbox">
                                 <span class="label">级联参数：</span>

@@ -2,6 +2,63 @@
 var wrapperUtils = {};
 
 /**
+ * 归一化地址前缀：去掉末尾的斜杠
+ */
+wrapperUtils.normalizeBaseUrl = function (baseUrl) {
+    if (!baseUrl) return '';
+    return String(baseUrl).replace(/\/+$/, '');
+};
+
+/**
+ * 取搜索接口相对地址的拼接前缀
+ * 优先级：HMConfig.searchBaseUrl > HMConfig.sdkHost > 当前页面 origin
+ * @param {Object} [hmConfig] 编辑器的 HMConfig
+ * @return {String} 地址前缀（不含末尾斜杠）
+ */
+wrapperUtils.getSearchBaseUrl = function (hmConfig) {
+    var config = hmConfig || {};
+    var base = config.searchBaseUrl || config.sdkHost || '';
+    if (!base && typeof window !== 'undefined' && window.location) {
+        base = window.location.origin || '';
+    }
+    base = String(base).replace(/\/+$/, '');
+    // 相对前缀（如 /hmEditor）按当前站点补全
+    if (base && base.charAt(0) === '/' && base.indexOf('//') !== 0) {
+        var origin = (typeof window !== 'undefined' && window.location && window.location.origin) || '';
+        if (origin) {
+            base = origin + base;
+        }
+    }
+    return base;
+};
+
+/**
+ * 解析搜索接口地址：把省略了协议/域名/端口的相对地址补全为可用地址
+ * - 绝对地址(http:// https://)原样返回
+ * - 协议相对地址(//host/path)补上当前页面协议
+ * - 相对地址(/path 或 path)按 baseUrl 前缀拼接，保留部署路径前缀
+ * @param {String} url 配置的搜索接口地址
+ * @param {String} [baseUrl] 地址前缀，默认取当前编辑器部署前缀
+ * @return {String} 可直接用于请求的地址
+ */
+wrapperUtils.resolveSearchUrl = function (url, baseUrl) {
+    if (!url) return '';
+    var val = String(url).replace(/^\s+|\s+$/g, '');
+    if (!val) return '';
+    // 绝对地址：原样使用
+    if (/^https?:\/\//i.test(val)) return val;
+    // 协议相对地址：继承当前页面协议
+    if (val.indexOf('//') === 0) {
+        var protocol = (typeof window !== 'undefined' && window.location && window.location.protocol) || 'http:';
+        return protocol + val;
+    }
+    var base = wrapperUtils.normalizeBaseUrl(baseUrl);
+    if (!base) return val;
+    // 相对地址：按前缀拼接
+    return base + '/' + val.replace(/^\/+/, '');
+};
+
+/**
  * 判断是否是谷歌
  */
  wrapperUtils.isChrome = function(){

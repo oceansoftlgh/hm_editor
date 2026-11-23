@@ -3,6 +3,34 @@ var parentWin = window.parent;
 var dsObj = {};
 var globalSearchOptions = []; // 存储全局搜索选项数据
 var editFlag = false;
+
+/**
+ * 解析搜索接口的最终请求地址（相对地址按当前部署前缀补全）
+ */
+function resolveSearchUrl(url) {
+    if (!url) return '';
+    var utils = (parentWin && parentWin.wrapperUtils) || (window.wrapperUtils);
+    if (utils && utils.resolveSearchUrl) {
+        var hmConfig = (parentWin && parentWin.HMConfig) || {};
+        return utils.resolveSearchUrl(url, utils.getSearchBaseUrl(hmConfig));
+    }
+    return url;
+}
+
+/**
+ * 刷新“实际请求”提示
+ */
+function updateSearchUrlPreview() {
+    var $preview = $('#searchUrlPreview');
+    if (!$preview.length) return;
+    var url = ($('input[_type="data-hm-search-url"]').val() || '').replace(/^\s+|\s+$/g, '');
+    if (!url) {
+        $preview.text('');
+        return;
+    }
+    var resolved = resolveSearchUrl(url);
+    $preview.text(resolved === url ? url : resolved + '（已自动补全前缀）');
+}
 $(document).ready(function () {
     editFlag = false;
     init();
@@ -31,6 +59,10 @@ function init() {
         }
         changeTypeInit(this.value,tt);
     })
+    // 搜索URL输入变化时，刷新“实际请求”提示
+    $('input[_type="data-hm-search-url"]').on('input change', function () {
+        updateSearchUrlPreview();
+    });
     $('.row.searchbox select.type').change(function () {
         var t = $(this).val() || '';
         var l = '对应名称';
@@ -476,6 +508,10 @@ function setConfig(data) {
 
     if(nodeType == 'searchbox'){
         $("#interact-search1").val(data['_searchpair'] || '');
+    }
+    // 搜索类数据元：刷新“实际请求”提示
+    if(nodeType == 'searchbox'){
+        updateSearchUrlPreview();
     }
     // $("#interact-search1").val(data['_searchPair']);
     // $("#interact-search2").val(data['_gradePair']);
@@ -977,6 +1013,8 @@ function loadSearchOptions() {
         $('input[_type="data-hm-search-url"]').val(searchUrl);
         $('input[_type="data-hm-search-params"]').val('');
         $('input[_type="_searchreturn"]').prop('checked', false);
+        // 刷新“实际请求”提示
+        updateSearchUrlPreview();
 
     });
 }

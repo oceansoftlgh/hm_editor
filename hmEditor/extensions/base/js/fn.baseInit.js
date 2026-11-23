@@ -161,6 +161,7 @@ HMEditor.fn({
             multiPartHeader: _t.options.multiPartHeader || [], // 聚合病程实时分页时，页眉上转科换床信息
             allowModifyDatasource: _t.options.allowModifyDatasource || false, // 允许修改数据元名称和编码
             printBaseUrl: _t.options.printBaseUrl || '',
+            searchBaseUrl: _t.options.searchBaseUrl || '', // 搜索接口地址前缀（省略 http/域名/端口时按此拼接），默认取 sdkHost
             // 工具栏按钮显隐 (运行时仍可通过 HMEditor.setShowSaveBtn / setShowPrintBtn / setShowPageBreakBtn 切换)
             showSaveBtn: showSaveBtn,
             showPrintBtn: showPrintBtn,

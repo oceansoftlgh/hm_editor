@@ -221,6 +221,7 @@ HMEditorLoader.destroyEditor(editorId);
 | editShowPaddingTopBottom | Boolean | 否 | 编辑时纸张设置里面的上下边距是否有效，默认为false |
 | allowModifyDatasource | Boolean | 否 | 允许修改数据元名称和编码，true允许，默认false |
 | customParams | Object | 否 | 自定义参数，用于动态数据源接口入参，例：{departmentCode:'0001',doctorCode:'0001'} |
+| searchBaseUrl | String | 否 | 搜索接口地址前缀。当数据元搜索URL配置为相对地址（省略 http/域名/端口）时，按此前缀补全；不填则默认取 sdkHost |
 | customToolbar | Array | 否 | 自定义工具栏按钮数组；每项含 name、label、onExec，可选 icon、onRefresh、**position**（见下） |
 | customToolbar[].position | Object | 否 | 按钮在工具栏上的位置；不传则在工具栏**末尾追加一个新组** |
 | customToolbar[].position.groupIndex | Number | 否 | 工具栏**组**下标，从 0 开始。与 createNewGroup、itemIndex 配合使用 |

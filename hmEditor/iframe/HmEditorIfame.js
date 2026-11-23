@@ -159,6 +159,7 @@
          * @param {Object} options.editorConfig 编辑器配置
          * @param {Array} options.editorConfig.contentsCss 编辑器配置样式
          * @param {Object} options.customParams 自定义参数 动态数据源接口入参 例：{departmentCode:'0001',doctorCode:'0001'}
+         * @param {String} options.searchBaseUrl 搜索接口地址前缀（搜索URL配置为相对地址时按此前缀补全，默认取 sdkHost）
          * @param {Array} options.customToolbar 自定义工具栏 例：[{name:'customButton',label:'自定义按钮',icon:'/path/to/icon.png',toolbarGroup:'insert',onExec:function(editor){},onRefresh:function(editor,path){}}]
          * @param {Object} options.printConfig 打印配置
          * @param {Boolean} options.printConfig.pageBreakPrintPdf 分页模式打印是否生成pdf
@@ -253,6 +254,7 @@
          * @param {Function|Object} [options.onTableRowAdd] 列表表格点「+」后绑定行数据：函数，或 { tableCode, rowData }
          * @param {Boolean} options.allowModifyDatasource 允许修改数据元名称和编码，true允许，默认false
          * @param {Object} options.customParams 自定义参数 动态数据源接口入参 例：{departmentCode:'0001',doctorCode:'0001'}
+         * @param {String} options.searchBaseUrl 搜索接口地址前缀（搜索URL配置为相对地址时按此前缀补全，默认取 sdkHost）
          * @param {Array} options.sdkHost 加载sdk地址
          * @param {Array} options.customToolbar 自定义工具栏 例：[{name:'customButton',label:'自定义按钮',icon:'/path/to/icon.png',toolbarGroup:'insert',onExec:function(editor){},onRefresh:function(editor,path){}}]
          * @param {Object} options.printConfig 打印配置

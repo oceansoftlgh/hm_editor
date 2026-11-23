@@ -9,7 +9,9 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "body-parser": "^1.17.2",
     "express": "^4.15.3",
-    "serve-index": "1.9.1"
+    "serve-index": "1.9.1",
+    "uuid": "^3.1.0"
   }
 }
