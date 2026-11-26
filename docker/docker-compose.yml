@@ -1,0 +1,67 @@
+# =========================================================
+# 惠每电子病历编辑器 — emr-editor 站点服务（Compose 编排）
+# =========================================================
+# 两步分开执行：
+#   第一步：构建镜像（在项目根目录执行）
+#     docker build -f docker/Dockerfile -t hmeditor/emr-editor:latest .
+#
+#   第二步：根据镜像启动容器
+#     docker compose -f docker/docker-compose.yml up -d
+#
+# 常用运维命令：
+#   docker compose -f docker/docker-compose.yml ps        # 查看状态
+#   docker compose -f docker/docker-compose.yml logs -f   # 跟踪日志
+#   docker compose -f docker/docker-compose.yml down      # 停止并移除容器
+#
+# 访问地址：
+#   http://localhost:39090/emr-editor/health
+#   http://localhost:39090/emr-editor/album/
+# =========================================================
+
+services:
+  emr-editor:
+    # 只引用镜像，不在此处声明 build，保证「构建镜像」与「启动容器」两步分离。
+    # 镜像由第一步的 docker build 产出。
+    image: hmeditor/emr-editor:latest
+    container_name: hmeditor-emr-editor
+
+    ports:
+      # 宿主机端口:容器内端口，与 Dockerfile 的 EXPOSE 39090 保持一致
+      - "39090:39090"
+
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Shanghai
+
+    # 可选：把宿主机上的素材目录挂进站点根，容器内会覆盖镜像内的同名目录
+    # volumes:
+    #   - ./album:/app/album:ro
+    #   - ./data/uploads:/app/uploads
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:39090/emr-editor/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    restart: unless-stopped
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    networks:
+      - emr-editor-network
+
+networks:
+  emr-editor-network:
+    driver: bridge

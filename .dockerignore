@@ -1,0 +1,12 @@
+# Docker 构建上下文排除项
+# 适用：docker/Dockerfile、docker-compose.prod.yml（构建上下文均为项目根目录）
+# 注意：这里只排除根级路径，避免误伤 docker/node_modules.tar 与 dev/builder/release 下的构建产物
+
+.git
+/.idea
+/.codewhale
+/.vscode
+/node_modules
+/logs
+/tmp
+*.log
